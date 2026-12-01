@@ -31,10 +31,10 @@ jobs:
           - image: frontend
             short: Nexora self-hosted wiki, web interface (nginx + React). Runs with nexora-backend.
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Lowercase the account
         run: echo "HUB_USER=${DOCKERHUB_USERNAME,,}" >> "$GITHUB_ENV"
-      - uses: peter-evans/dockerhub-description@v4
+      - uses: peter-evans/dockerhub-description@432a30c9e07499fd01da9f8a49f0faf9e0ca5b77 # v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
