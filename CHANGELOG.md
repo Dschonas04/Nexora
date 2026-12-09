@@ -13,6 +13,13 @@ same tags: `ghcr.io/dschonas04/nexora-{backend,frontend}` and, since 2.0.1,
 
 ## [Unreleased]
 
+## [3.7.2]: 2026-12-09
+
+### Security
+
+- DOMPurify (pulled in by Mermaid) raised to 3.5.1: two `SAFE_FOR_TEMPLATES` bypasses. Nexora does not use that mode, the update closes it anyway.
+- Go 1.27.5.
+
 ## [3.7.1]: 2026-11-23
 
 ### Fixed
@@ -479,7 +486,8 @@ this release; see 2.1.0 for what became free since. Markdown import and export
 are free regardless, because the way out of a system must never sit behind a
 key. On 2030-08-19 the whole thing becomes Apache 2.0.
 
-[Unreleased]: https://github.com/Dschonas04/Nexora/compare/v3.7.1...main
+[Unreleased]: https://github.com/Dschonas04/Nexora/compare/v3.7.2...main
+[3.7.2]: https://github.com/Dschonas04/Nexora/releases/tag/v3.7.2
 [3.7.1]: https://github.com/Dschonas04/Nexora/releases/tag/v3.7.1
 [3.7.0]: https://github.com/Dschonas04/Nexora/releases/tag/v3.7.0
 [3.6.0]: https://github.com/Dschonas04/Nexora/releases/tag/v3.6.0
