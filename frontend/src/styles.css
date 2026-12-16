@@ -5709,3 +5709,128 @@ textarea::placeholder {
   font-size: 12px;
   margin-top: 6px;
 }
+
+/* Learning mode: flashcards under a page and the practice view. */
+.lernkarten {
+  margin: 0 0 64px;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.lernkarten h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+.lernkarten-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.lernkarten-liste {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 8px;
+}
+.lernkarte-zeile {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  background: var(--flaeche);
+}
+.lernkarte-frage {
+  font-weight: 600;
+}
+.lernkarte-antwort {
+  white-space: pre-wrap;
+  margin-top: 4px;
+}
+.lernkarte-fuss {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 6px;
+}
+.lernkarte-zeile input,
+.lernkarte-zeile textarea,
+.lernkarte-neu input,
+.lernkarte-neu textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 7px 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: inherit;
+  resize: vertical;
+}
+.lernkarte-neu {
+  margin-top: 12px;
+  max-width: 640px;
+}
+.lern-kaesten {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 20px;
+}
+.lern-kasten {
+  flex: 1;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 4px;
+}
+.lern-kasten-balken {
+  height: 36px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.lern-kasten-balken > div {
+  width: 60%;
+  min-height: 2px;
+  background: var(--accent);
+  border-radius: 3px 3px 0 0;
+}
+.lern-karte {
+  max-width: 680px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 24px;
+  background: var(--flaeche);
+}
+.lern-karte-kopf {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.lern-frage {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+.lern-antwort {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border);
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.lern-knoepfe {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.lern-tasten {
+  text-align: center;
+  margin: 12px 0 0;
+}

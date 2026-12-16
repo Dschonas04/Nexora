@@ -844,6 +844,44 @@ import json,sys
 try: json.load(sys.stdin); print("json")
 except Exception: print("text")')"
 
+echo "== Lernkarten"
+# Cards come from the page by rules, belong to the account, and move through
+# the boxes. A wrong answer brings the card back at once, a right one lets it
+# rest.
+LERN=$(hole -X POST "$BASIS/api/pages" -H 'Content-Type: application/json' \
+       -d '{"title":"Lernseite"}' | feld "['id']")
+curl -s -b "$KEKSE" -X PUT "$BASIS/api/pages/$LERN" -H 'Content-Type: application/json' \
+     -d '{"content":[{"type":"heading","props":{"level":2},"content":[{"type":"text","text":"Backpropagation"}]},{"type":"paragraph","content":[{"type":"text","text":"Fehler rückwärts durch das Netz."}]},{"type":"bulletListItem","content":[{"type":"text","text":"ReLU: max(0, x)"}]}]}' >/dev/null
+pruefe "aus der Seite entstehen zwei Karten" "2" \
+       "$(hole -X POST "$BASIS/api/pages/$LERN/flashcards/generate" -H 'Content-Type: application/json' -d '{}' | feld "['created']")"
+pruefe "ein zweiter Lauf legt nichts doppelt an" "0" \
+       "$(hole -X POST "$BASIS/api/pages/$LERN/flashcards/generate" -H 'Content-Type: application/json' -d '{}' | feld "['created']")"
+pruefe "eine eigene Karte kommt dazu" "201" \
+       "$(code -X POST "$BASIS/api/pages/$LERN/flashcards" -H 'Content-Type: application/json' \
+          -d '{"question":"Was ist ein Neuron?","answer":"Gewichtete Summe plus Aktivierung"}')"
+pruefe "dieselbe Frage noch einmal wird abgewiesen" "409" \
+       "$(code -X POST "$BASIS/api/pages/$LERN/flashcards" -H 'Content-Type: application/json' \
+          -d '{"question":"Was ist ein Neuron?","answer":"egal"}')"
+pruefe "alle drei sind fällig" "3" "$(hole "$BASIS/api/learn" | feld "['due']")"
+pruefe "die Zahl für die Leiste stimmt" "3" "$(hole "$BASIS/api/learn/count" | feld "['due']")"
+KARTE=$(hole "$BASIS/api/learn?page=$LERN" | feld "['cards'][0]['id']")
+pruefe "gewusst: Kasten 1" "1" \
+       "$(hole -X POST "$BASIS/api/flashcards/$KARTE/review" -H 'Content-Type: application/json' -d '{"known":true}' | feld "['box']")"
+pruefe "danach ruht sie" "2" "$(hole "$BASIS/api/learn" | feld "['due']")"
+pruefe "nicht gewusst: wieder fällig" "3" \
+       "$(hole -X POST "$BASIS/api/flashcards/$KARTE/review" -H 'Content-Type: application/json' -d '{"known":false}' >/dev/null; hole "$BASIS/api/learn" | feld "['due']")"
+pruefe "ohne Sprachmodell keine KI-Karten" "409" \
+       "$(code -X POST "$BASIS/api/pages/$LERN/flashcards/generate" -H 'Content-Type: application/json' -d '{"ai":true}')"
+pruefe "eine Karte lässt sich ändern" "hand" \
+       "$(hole -X PUT "$BASIS/api/flashcards/$KARTE" -H 'Content-Type: application/json' \
+          -d '{"question":"Backpropagation?","answer":"Fehler rückwärts"}' | feld "['source']")"
+pruefe "und löschen" "204" "$(code -X DELETE "$BASIS/api/flashcards/$KARTE")"
+pruefe "eine fremde Karten-ID gibt es nicht" "404" \
+       "$(code -X POST "$BASIS/api/flashcards/00000000-0000-0000-0000-000000000000/review" \
+          -H 'Content-Type: application/json' -d '{"known":true}')"
+curl -s -o /dev/null -b "$KEKSE" -X DELETE "$BASIS/api/pages/$LERN"
+pruefe "im Papierkorb zählen die Karten nicht" "0" "$(hole "$BASIS/api/learn" | feld "['total']")"
+
 echo "== Was ohne Lizenz zu bleibt"
 # Pro and Business add-ons. Without a licence none of that can be run through
 # here; what is checked is that the routes are closed and do not answer with an

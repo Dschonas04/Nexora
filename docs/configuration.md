@@ -114,6 +114,9 @@ then wins over the file; it was set later and on purpose.
 |---|---|---|---|
 | `search_dictionary` | `NEXORA_SEARCH_DICTIONARY` | `german` | The PostgreSQL text search configuration. `german` reaches across word forms in German text and costs a little precision in English; `simple` does neither. Changing it needs a reindex: `POST /api/system/search-index` |
 | `seitenbreite` |, | `voll` | How wide a page is set when it says nothing itself. `voll` uses the whole window, `normal` keeps a narrow measure like a book, `breit` sits in between. A page with a width of its own keeps it. Database only, changeable under Settings, and readable by **everybody** through `/design`, without it the browser would not know how to set the text |
+| `lernen_ki_adresse` |, | empty | Base address of an OpenAI-compatible server that writes flashcards, such as `http://ollama:11434/v1`. The page text is sent there when someone makes cards with the model. Empty: cards only by rules. Database only |
+| `lernen_ki_modell` |, | empty | Model name as that server expects it |
+| `lernen_ki_schluessel` |, | empty | Sent as `Authorization: Bearer`. Secret, never shown |
 
 ## Attachments
 

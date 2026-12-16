@@ -26,6 +26,7 @@ const TagsView = lazy(() => import("./TagsView"));
 const GraphView = lazy(() => import("./GraphView"));
 const EinstellungenView = lazy(() => import("./EinstellungenView"));
 const PostfachView = lazy(() => import("./PostfachView"));
+const LernView = lazy(() => import("./LernView"));
 
 export default function Workspace() {
   const nav = useNavigate();
@@ -40,6 +41,8 @@ export default function Workspace() {
   // Number of unread messages. It hangs on no view but on the sidebar, and is
   // therefore kept here.
   const [ungelesen, setUngelesen] = useState(0);
+  // Flashcards due now, for the number beside "Learn". Same rhythm as the inbox.
+  const [faellig, setFaellig] = useState(0);
 
   // useCallback keeps these stable, so the effect below runs once on mount
   // instead of on every render. A failed refresh is swallowed and simply leaves
@@ -74,6 +77,16 @@ export default function Workspace() {
     const uhr = setInterval(refreshPostfach, 60_000);
     return () => clearInterval(uhr);
   }, [refreshPostfach]);
+
+  const refreshLernen = useCallback(
+    () => api.lernenAnzahl().then((a) => setFaellig(a.due)).catch(() => setFaellig(0)),
+    [],
+  );
+  useEffect(() => {
+    refreshLernen();
+    const uhr = setInterval(refreshLernen, 60_000);
+    return () => clearInterval(uhr);
+  }, [refreshLernen]);
 
   // Navigate to the new page only after the tree has been refreshed, otherwise
   // the sidebar would briefly show no entry for the page now open.
@@ -215,6 +228,7 @@ export default function Workspace() {
         onNavigate={(to) => nav(to)}
         currentPath={loc.pathname}
         ungelesen={ungelesen}
+        faellig={faellig}
         onEingefuehrt={() => {
           refreshPages();
           refreshSpaces();
@@ -246,6 +260,7 @@ export default function Workspace() {
               }
             />
             <Route path="postfach" element={<PostfachView onGelesen={refreshPostfach} />} />
+            <Route path="lernen" element={<LernView onGelernt={refreshLernen} />} />
             <Route
               path="trash"
               element={

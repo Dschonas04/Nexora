@@ -4,6 +4,7 @@
 // open and what is currently being dragged.
 import { useEffect, useRef, useState } from "react";
 import { PageMeta, SearchHit, Space, SuchFilter, Tag, api } from "../api/client";
+import { lokalModus } from "../lokal";
 import { useLizenz } from "../lizenz";
 import { useAuth } from "../auth";
 import PageTree, { TreeGap } from "./PageTree";
@@ -64,6 +65,8 @@ interface Props {
     /** Unread messages: the count is provided from above so it is fetched once
       and not on every view. */
   ungelesen: number;
+  /** Flashcards due now. */
+  faellig: number;
   pages: PageMeta[];
   shared: PageMeta[];
   favorites: PageMeta[];
@@ -120,6 +123,7 @@ export default function Sidebar(props: Props) {
     currentPath,
     onEingefuehrt,
     ungelesen,
+    faellig,
   } = props;
   const { user, logout } = useAuth();
   // One's own account. Profile, password, second factor and one's own devices
@@ -1319,6 +1323,19 @@ export default function Sidebar(props: Props) {
                     beside the entry would be a prompt without occasion. */}
                 {ungelesen > 0 && <span className="postfach-zaehler">{ungelesen}</span>}
               </button>
+              {/* Learning mode. Without a server there are no cards to practise. */}
+              {!lokalModus() && (
+                <button
+                  type="button"
+                  className={"tree-row leiste-eintrag" + (currentPath === "/lernen" ? " active" : "")}
+                  aria-current={currentPath === "/lernen" ? "page" : undefined}
+                  onClick={() => onNavigate("/lernen")}
+                >
+                  <span className="leiste-symbol" aria-hidden="true"><Karteikarten /></span>
+                  <span className="tree-label">Learn</span>
+                  {faellig > 0 && <span className="postfach-zaehler">{faellig}</span>}
+                </button>
+              )}
               <button
                 type="button"
                 className={"tree-row leiste-eintrag" + (currentPath === "/graph" ? " active" : "")}
@@ -1498,6 +1515,15 @@ function Postfach() {
     <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
       <path d="M2 9.5 3.8 3.5h8.4L14 9.5v3H2z" />
       <path d="M2 9.5h3.5l1 1.5h3l1-1.5H14" />
+    </svg>
+  );
+}
+function Karteikarten() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <rect x="2" y="5" width="10" height="8" rx="1" />
+      <path d="M4.5 5V3.5a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1V10a1 1 0 0 1-1 1h-1" />
+      <path d="M4.5 8.5h5M4.5 10.5h3" />
     </svg>
   );
 }

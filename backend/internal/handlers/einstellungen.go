@@ -151,6 +151,25 @@ var bekannt = map[string]struct {
 		Titel:      "Gruppe für Administratoren",
 		Erklaerung: "Wer diese Gruppe im Token führt, wird Administrator, sofern das Konto über SSO angelegt wurde. Leer: niemand wird über SSO Administrator.",
 	},
+	// Learning mode: a language model that writes flashcards from a page. Any
+	// server with the OpenAI chat interface; empty address = cards only by
+	// the rules, which need nothing.
+	"lernen_ki_adresse": {
+		Art:        "text",
+		Titel:      "Sprachmodell für Lernkarten: Adresse",
+		Erklaerung: "Basisadresse einer OpenAI-kompatiblen Schnittstelle, etwa http://ollama:11434/v1 oder https://llm.example.org/v1. Leer: Lernkarten entstehen nur aus Überschriften, Begriffen und Tabellen.",
+		Warnung:    "Der Text der Seite geht an diese Adresse, wenn jemand Karten mit dem Sprachmodell erzeugt.",
+	},
+	"lernen_ki_modell": {
+		Art:        "text",
+		Titel:      "Sprachmodell für Lernkarten: Modell",
+		Erklaerung: "Name des Modells, wie der Server ihn erwartet, etwa llama3.1:8b oder gemma-3-12b-it.",
+	},
+	"lernen_ki_schluessel": {
+		Art:        "geheim",
+		Titel:      "Sprachmodell für Lernkarten: Schlüssel",
+		Erklaerung: "Wird als Bearer-Token mitgeschickt. Leer für lokale Server ohne Anmeldung. Wird nie angezeigt, nur ersetzt.",
+	},
 	"seitenbreite": {
 		Art:        "auswahl",
 		Titel:      "Breite einer Seite",
@@ -541,7 +560,7 @@ func (s *Server) SetzeEinstellung(w http.ResponseWriter, r *http.Request) {
 	case "geheim":
 		// Nothing to check; an empty value removes the secret.
 	case "text":
-		if (req.Schluessel == "public_url" || req.Schluessel == "oidc_issuer") && wertNeu != "" {
+		if (req.Schluessel == "public_url" || req.Schluessel == "oidc_issuer" || req.Schluessel == "lernen_ki_adresse") && wertNeu != "" {
 			wertNeu = strings.TrimRight(wertNeu, "/")
 			if !strings.HasPrefix(wertNeu, "https://") && !strings.HasPrefix(wertNeu, "http://") {
 				writeErr(w, http.StatusBadRequest, "erwartet eine Adresse mit https://")

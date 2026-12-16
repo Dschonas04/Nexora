@@ -74,6 +74,15 @@ Everything Nexora does, grouped the way the interface groups it. The short versi
   and see what points back at the current page
 - **Knowledge graph**: a global graph of all pages plus a local view around one page
 - **Watching**: watch a page and get an inbox message when somebody else changes it
+- **Learning mode**: every account makes its own flashcards from a page. A
+  heading becomes a question with the text below it as the answer, a line like
+  `term: explanation` becomes a card, and a table becomes one card per row. If
+  an administrator enters an OpenAI-compatible server (llama.cpp, Ollama, vLLM
+  or a hosted one), the model can write the cards instead. Cards are practised
+  under **Learn** in a Leitner box with five steps (1, 3, 7, 14 and 30 days); a
+  card answered wrong comes back in the same round. The sidebar shows how many
+  are due. Cards of a page in the trash or of a page one can no longer read are
+  left out
 - **API keys and webhooks**: personal `Bearer` keys (read-only or read-write)
   for scripts, and signed webhooks on page and comment events, for n8n and
   friends

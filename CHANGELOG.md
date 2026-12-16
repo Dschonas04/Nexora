@@ -13,6 +13,12 @@ same tags: `ghcr.io/dschonas04/nexora-{backend,frontend}` and, since 2.0.1,
 
 ## [Unreleased]
 
+## [3.8.0]: 2026-12-16
+
+### Added
+
+- Learning mode. Every account makes flashcards from a page: headings with the text below them, lines like `term: explanation` and table rows become cards. With an OpenAI-compatible server entered under Administration, Content, a language model can write them instead. New view **Learn** with a Leitner box (1, 3, 7, 14, 30 days), keys for answering and a due count in the sidebar. New table `lernkarten`, new routes under `/flashcards` and `/learn`, settings `lernen_ki_adresse`, `lernen_ki_modell`, `lernen_ki_schluessel`.
+
 ## [3.7.2]: 2026-12-09
 
 ### Security
@@ -486,7 +492,8 @@ this release; see 2.1.0 for what became free since. Markdown import and export
 are free regardless, because the way out of a system must never sit behind a
 key. On 2030-08-19 the whole thing becomes Apache 2.0.
 
-[Unreleased]: https://github.com/Dschonas04/Nexora/compare/v3.7.2...main
+[Unreleased]: https://github.com/Dschonas04/Nexora/compare/v3.8.0...main
+[3.8.0]: https://github.com/Dschonas04/Nexora/releases/tag/v3.8.0
 [3.7.2]: https://github.com/Dschonas04/Nexora/releases/tag/v3.7.2
 [3.7.1]: https://github.com/Dschonas04/Nexora/releases/tag/v3.7.1
 [3.7.0]: https://github.com/Dschonas04/Nexora/releases/tag/v3.7.0

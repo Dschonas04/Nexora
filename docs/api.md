@@ -248,6 +248,23 @@ licensed.
 | `DELETE` | `/comments/{id}` | Empties the text and keeps the shell, so replies hanging off it keep their place |
 | `POST` | `/comments/{id}/resolved` | Mark the thread settled, or reopen it |
 
+## Flashcards
+
+Free. Every card belongs to the account that made it; another account's card
+is answered with 404. Reading the page is enough to make cards from it.
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/pages/{id}/flashcards` | Your cards of this page |
+| `POST` | `/pages/{id}/flashcards` | `{question, answer}`. 409 if the question already exists on the page |
+| `DELETE` | `/pages/{id}/flashcards` | Remove all your cards of this page, answers `{deleted}` |
+| `POST` | `/pages/{id}/flashcards/generate` | `{ai?}`. Without `ai` by rules (headings, `term: explanation`, tables); with `ai: true` by the language model from the settings (409 if none is set up, 502 if it fails). Answers `{created, updated, found}`. Cards edited by hand are never overwritten |
+| `PUT` | `/flashcards/{id}` | `{question, answer}`. The card then counts as written by hand |
+| `DELETE` | `/flashcards/{id}` | |
+| `POST` | `/flashcards/{id}/review` | `{known}`. Right moves the card one box up (rest 1, 3, 7, 14, 30 days), wrong puts it into box 1, due at once |
+| `GET` | `/learn` | `{cards, total, due, boxes, ai}`: up to 20 due cards, lowest box first. `?space=`, `?page=` narrow it, `?all=1` practises ahead |
+| `GET` | `/learn/count` | `{due}`, for the sidebar badge |
+
 ## Templates
 
 Kept apart from the pages: a template appears in no tree, search, graph or

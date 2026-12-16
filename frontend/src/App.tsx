@@ -18,6 +18,7 @@ const TITEL: [RegExp, string][] = [
   [/^\/graph$/, "Graph"],
   [/^\/trash$/, "Trash"],
   [/^\/postfach$/, "Inbox"],
+  [/^\/lernen$/, "Learn"],
   [/^\/tag\//, "Tags"],
   [/^\/einstellungen/, "Administration"],
 ];

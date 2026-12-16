@@ -259,6 +259,22 @@ Indexed `(empfaenger_id, erstellt_am DESC)`, plus a **partial** index on unread
 only, almost every query asks for the unread, and that is the small part of the
 table.
 
+### `lernkarten`
+
+Flashcards of the learning mode, one deck per account.
+
+| Column | Notes |
+|---|---|
+| `user_id` | → users, cascade |
+| `page_id` | → pages, cascade. Whether the account may still read the page is checked when the deck is read, not stored |
+| `frage`, `antwort` | Unique per `(user_id, page_id, frage)`, so making cards again updates the answer |
+| `herkunft` | `hand`, `regel` or `ki`. Cards with `hand` are never overwritten by a new run |
+| `kasten` | Leitner box, 0 new up to 5 |
+| `faellig_am` | When the card comes up again |
+| `richtig`, `falsch`, `geuebt_am`, `erstellt_am` | |
+
+Indexed `(user_id, faellig_am)` for the due count.
+
 ### `pruefspur`
 
 | Column | Notes |

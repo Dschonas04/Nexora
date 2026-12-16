@@ -411,6 +411,19 @@ func main() {
 			r.Post("/inbox/{id}/read", h.PostfachGelesen)
 			r.Delete("/inbox", h.PostfachLeeren)
 
+			// Learning mode: each account's own flashcards, made from pages it can
+			// read. Free, like comments: learning from one's own notes is not an
+			// extra for large teams.
+			r.Get("/pages/{id}/flashcards", h.ListLernkarten)
+			r.Post("/pages/{id}/flashcards", h.LernkarteAnlegen)
+			r.Delete("/pages/{id}/flashcards", h.LernkartenLeeren)
+			r.Post("/pages/{id}/flashcards/generate", h.LernkartenErzeugen)
+			r.Put("/flashcards/{kartenId}", h.LernkarteAendern)
+			r.Delete("/flashcards/{kartenId}", h.LernkarteLoeschen)
+			r.Post("/flashcards/{kartenId}/review", h.LernkarteBewerten)
+			r.Get("/learn", h.Lernen)
+			r.Get("/learn/count", h.LernenAnzahl)
+
 			r.Get("/design", h.Design)
 			// Every account changes its appearance for itself, which is why
 			// this sits among the session routes and not under /einstellungen,

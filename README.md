@@ -48,6 +48,7 @@ homelab documentation lives in it.
 - Attachments on disk or in any S3 bucket, with a viewer for images, PDF, Word, Excel, slides, audio and video
 - Import from Obsidian, Notion, Confluence or a folder of Markdown files; export as Markdown, PDF or Word
 - Spaces, tags, favourites, a trash that empties itself, an inbox for comments and mentions
+- Learning mode: flashcards made from headings, terms and tables of a page (or by a local language model), practised with a Leitner box
 - Accounts and roles, sessions you can see and end, API keys and signed webhooks
 - Installable as a PWA, pages opened before stay readable offline
 

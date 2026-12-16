@@ -603,6 +603,31 @@ CREATE TABLE IF NOT EXISTS webhooks (
 	zuletzt_status integer NOT NULL DEFAULT 0,
 	zuletzt_fehler text NOT NULL DEFAULT ''
 );
+
+-- Learning mode: flashcards made from pages. Every account keeps its own deck,
+-- because what one person already knows says nothing about the next. A card
+-- hangs on the page it came from and goes with it; whether the account may
+-- still read that page is checked when the card is shown, not stored here.
+-- kasten is the Leitner box: 0 new, 1 just got wrong, up to 5 known for a
+-- month. faellig_am says when the card comes up again.
+CREATE TABLE IF NOT EXISTS lernkarten (
+	id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	page_id     uuid NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+	frage       text NOT NULL,
+	antwort     text NOT NULL,
+	herkunft    text NOT NULL DEFAULT 'hand',
+	kasten      integer NOT NULL DEFAULT 0,
+	faellig_am  timestamptz NOT NULL DEFAULT now(),
+	richtig     integer NOT NULL DEFAULT 0,
+	falsch      integer NOT NULL DEFAULT 0,
+	erstellt_am timestamptz NOT NULL DEFAULT now(),
+	geuebt_am   timestamptz
+);
+-- The same question twice on one page would only be practised twice; making
+-- cards again from a changed page updates the answer instead.
+CREATE UNIQUE INDEX IF NOT EXISTS lernkarten_frage_idx ON lernkarten(user_id, page_id, frage);
+CREATE INDEX IF NOT EXISTS lernkarten_faellig_idx ON lernkarten(user_id, faellig_am);
 `
 
 // Migrate applies the schema. It is idempotent and safe to run on every start,

@@ -95,7 +95,7 @@ const BEREICHE: { id: Bereich; title: string; unter: string; teile: Teil[] }[] =
   {
     id: "inhalte",
     title: "Content",
-    unter: "Collaboration, search, attachments",
+    unter: "Collaboration, search, flashcards, attachments",
     teile: ["zusammen", "suche", "anhaenge"],
   },
   {
@@ -2029,6 +2029,11 @@ export default function EinstellungenView() {
               Seiten ohne Suchtext sind meist leer. Bleibt die Zahl nach einem Neuaufbau
               hoch, stimmt der Inhalt im Editor nicht.
             </p>
+
+            <h3>Lernkarten</h3>
+            {feld("lernen_ki_adresse")}
+            {feld("lernen_ki_modell")}
+            {feld("lernen_ki_schluessel")}
           </>
         );
 

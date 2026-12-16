@@ -665,6 +665,33 @@ export interface EinfuhrVorschau {
 // SuchFilter narrows a search. All fields are optional; empty means "no
 // restriction".
 // Nachricht is one entry in the inbox.
+/** One flashcard of the learning mode. Every account has its own. */
+export interface Lernkarte {
+  id: string;
+  pageId: string;
+  pageTitle: string;
+  question: string;
+  answer: string;
+  /** hand = written or corrected by hand, regel = made from the page, ki = by the language model */
+  source: "hand" | "regel" | "ki";
+  /** Leitner box: 0 new, 1 just got wrong, up to 5 known for a month. */
+  box: number;
+  dueAt: string;
+  right: number;
+  wrong: number;
+  practisedAt: string | null;
+}
+
+/** GET /learn: the cards of this round and how the deck stands. */
+export interface Lernstand {
+  cards: Lernkarte[];
+  total: number;
+  due: number;
+  boxes: number[];
+  /** True when a language model is set up for making cards. */
+  ai: boolean;
+}
+
 export interface Nachricht {
   id: string;
   type: "kommentar" | "antwort" | "erwaehnung" | "freigabe" | "aenderung" | "aufgabe";
@@ -1229,6 +1256,29 @@ export const api = {
   postfach: (nurUngelesen = false) =>
     req<Nachricht[]>(`/postfach${nurUngelesen ? "?ungelesen=1" : ""}`),
   postfachAnzahl: () => req<{ unread: number }>("/inbox/count"),
+  lernkarten: (pageId: string) => req<Lernkarte[]>(`/pages/${pageId}/flashcards`),
+  lernkarteAnlegen: (pageId: string, question: string, answer: string) =>
+    req<Lernkarte>(`/pages/${pageId}/flashcards`, { method: "POST", body: JSON.stringify({ question, answer }) }),
+  lernkartenErzeugen: (pageId: string, ai = false) =>
+    req<{ created: number; updated: number; found: number }>(`/pages/${pageId}/flashcards/generate`, {
+      method: "POST",
+      body: JSON.stringify({ ai }),
+    }),
+  lernkartenLeeren: (pageId: string) => req<{ deleted: number }>(`/pages/${pageId}/flashcards`, { method: "DELETE" }),
+  lernkarteAendern: (id: string, question: string, answer: string) =>
+    req<Lernkarte>(`/flashcards/${id}`, { method: "PUT", body: JSON.stringify({ question, answer }) }),
+  lernkarteLoeschen: (id: string) => req<void>(`/flashcards/${id}`, { method: "DELETE" }),
+  lernkarteBewerten: (id: string, known: boolean) =>
+    req<Lernkarte>(`/flashcards/${id}/review`, { method: "POST", body: JSON.stringify({ known }) }),
+  lernen: (filter: { space?: string; page?: string; all?: boolean } = {}) => {
+    const p = new URLSearchParams();
+    if (filter.space) p.set("space", filter.space);
+    if (filter.page) p.set("page", filter.page);
+    if (filter.all) p.set("all", "1");
+    const q = p.toString();
+    return req<Lernstand>(`/learn${q ? "?" + q : ""}`);
+  },
+  lernenAnzahl: () => req<{ due: number }>("/learn/count"),
   postfachGelesen: (id?: string) =>
     req<{ ok: boolean }>(id ? `/inbox/${id}/read` : "/inbox/read", { method: "POST" }),
   postfachLeeren: () => req<{ deleted: number }>("/inbox", { method: "DELETE" }),

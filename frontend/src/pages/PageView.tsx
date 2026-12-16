@@ -5,6 +5,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import type { Block, BlockNoteEditor, PartialBlock } from "@blocknote/core";
 import { Graph, Page, PageMeta, PagePatch, Tag, api } from "../api/client";
+import { lokalModus } from "../lokal";
 // The editor brings BlockNote along, and that is the largest single piece of
 // the bundle. Whoever leafs through the list, looks at the graph or goes into
 // the settings needs none of it.
@@ -16,6 +17,7 @@ import ShareDialog from "../components/ShareDialog";
 import Fehlergrenze from "../components/Fehlergrenze";
 import Attachments from "../components/Attachments";
 import Kommentare from "../components/Kommentare";
+import Lernkarten from "../components/Lernkarten";
 import { useLizenz } from "../lizenz";
 import { useAuth } from "../auth";
 import { useDesign } from "../design";
@@ -999,6 +1001,7 @@ export default function PageView({
               />
             )}
             {frei("kommentare") && <Kommentare pageId={page.id} />}
+            {!lokalModus() && <Lernkarten pageId={page.id} />}
             {(links.length > 0 || textLinkTitles.length > 0 || canEdit) && (
               <div className="page-links">
                 <div className="page-links-title">Links</div>
