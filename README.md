@@ -41,6 +41,14 @@ on request): sharing and public links,
 real-time editing, PDF and Word export, search inside attachments, groups,
 audit trail, SSO and LDAP.
 
+## Why Nexora exists
+
+I wanted a knowledge base that fits the way I work: pages that link to each other,
+a graph that shows how everything connects, a search that actually finds things,
+all on my own server. The tools I tried were either too big or did not fit, so on
+25 December 2025 I started writing my own in Go and React. A year later my whole
+homelab documentation lives in it, and it has grown into everything described below.
+
 ## Documentation
 
 The [`docs/`](docs/README.md) directory carries the long form: the
