@@ -21,12 +21,13 @@ chapter 8 (cross-cutting concepts) are the two you come back to.
 
 **[Comparison](comparison.md)**, Nexora next to Notion, Outline, Docmost,
 Wiki.js, BookStack and AppFlowy, with the cases where one of the others is the
-better answer.
+better answer. **[Features](features.md)** lists everything Nexora does, **[Capacity](capacity.md)** the load test figures.
 
 ## For whoever has to run it
 
 | Document | Answers |
 |---|---|
+| **[Installation](installation.md)** | Which ways are there to install Nexora, and where do the images and attachments live? |
 | **[Deployment and operations](operations.md)** | How do I install, upgrade, back up and repair an instance? |
 | **[Configuration reference](configuration.md)** | What does every setting do, what is its default, which environment variable overrides it? |
 
@@ -36,6 +37,7 @@ better answer.
 |---|---|
 | **[API reference](api.md)** | Every endpoint, its shape, its status codes, what it needs to be unlocked |
 | **[Data model](data-model.md)** | Every table, every column, why it looks like that |
+| **[Project structure](project-structure.md)** | Which file does what? |
 | **[Development guide](development.md)** | How do I set this up locally, what do I run before committing, how do I add a feature or a paid extra? |
 
 ## A note on language
