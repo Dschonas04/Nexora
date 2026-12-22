@@ -1629,6 +1629,7 @@ export const FRANZOESISCH: Record<string, string> = {
   "the answer is too long": "la réponse est trop longue",
   "this question already exists on the page": "cette question existe déjà sur la page",
   "Flashcard not found": "Fiche introuvable",
+  "Password changed, but other sessions are still running": "Mot de passe modifié, mais d’autres sessions sont encore actives",
   "Flashcards could not be deleted": "Impossible de supprimer les fiches",
   "Answer could not be saved": "Impossible d’enregistrer la réponse",
   "no language model set up": "aucun modèle de langage configuré",

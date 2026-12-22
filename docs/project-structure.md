@@ -68,7 +68,7 @@ frontend/                      React SPA (Vite + TypeScript)
                                Rueckfrage, PasswortDialog, Fehlergrenze
   src/pages                    Login, Register, Workspace, PageView, PostfachView,
                                PublicPage, TrashView, TagView, GraphView, AdminView,
-                               GruppenView, EinstellungenView,
+                               GruppenView, EinstellungenView (parts in einstellungen/),
                                PruefspurView (shown as "Protokoll")
 docker/                        installing with Docker
   install.sh                  writes .env with random passwords, pulls, starts

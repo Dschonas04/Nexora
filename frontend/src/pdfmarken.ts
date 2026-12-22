@@ -13,7 +13,7 @@
 // printout. A note, by contrast, is a slip of paper and is attached as a real
 // PDF annotation: it hangs in place, can be opened and carries an author, and
 // that is exactly what one expects of a note.
-import { PDFDocument, PDFName, PDFString, rgb } from "pdf-lib";
+import { PDFDocument, PDFString, rgb } from "pdf-lib";
 
 // The colours of the highlight, the same names as in the editor. Pale, because
 // they are read on top of.

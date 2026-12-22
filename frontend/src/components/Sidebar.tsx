@@ -319,7 +319,6 @@ export default function Sidebar(props: Props) {
   // looking for. The rest is one click away and the number beside it says how
   // much is waiting there.
   const [alleSpaces, setAlleSpaces] = useState(false);
-  const [alleTags, setAlleTags] = useState(false);
   const [results, setResults] = useState<SearchHit[] | null>(null);
   // Search filters. Kept separate from the query so a chosen filter remains
   // while the user continues typing; narrow once and search repeatedly.
@@ -519,7 +518,6 @@ export default function Sidebar(props: Props) {
   const sichtbareSpaces = alleSpaces
     ? spaces
     : spaces.filter((sp, idx) => idx < KURZ || sp.id === aktiveSpaceId);
-  const sichtbareTags = alleTags ? tags : tags.slice(0, KURZ);
 
   // Drag-and-drop bundle handed to the page tree.
   const dnd = {

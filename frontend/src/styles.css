@@ -518,14 +518,6 @@ a {
   color: var(--muted);
 }
 
-.page-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 18px;
-  align-items: center;
-}
-
 /* The text colour is set by the component, computed from the tag colour.
    Fixed white was hard to read on the lighter tones of the palette. */
 .tag {
@@ -544,15 +536,6 @@ a {
 
 .tag .x:hover {
   opacity: 1;
-}
-
-.tag-add {
-  font-size: 12px;
-  color: var(--muted);
-  border: 1px dashed var(--border);
-  border-radius: 20px;
-  padding: 2px 10px;
-  background: transparent;
 }
 
 /* Auth */
@@ -703,20 +686,6 @@ textarea::placeholder {
 }
 
 /* Added: spaces, sharing, versions, trash, graph */
-.text-btn {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  padding: 0;
-  white-space: nowrap;
-}
-.text-btn:hover {
-  color: var(--text);
-}
 
 .tag-dot {
   width: 8px;
@@ -976,17 +945,6 @@ textarea::placeholder {
      and a PDF sheet is simply white. A dark frame around it would look like a
      loading error. */
   background: #ffffff;
-}
-.qv-text {
-  align-self: stretch;
-  margin: 0;
-  padding: 16px;
-  width: 100%;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: 13px;
-  background: var(--bg, #fff);
-  color: var(--text, #37352f);
 }
 /* Text editor for scripts, Markdown, configuration. */
 .te {
@@ -2418,37 +2376,6 @@ textarea::placeholder {
   border-radius: 50%;
 }
 
-/* Form for the object storage test */
-.s3-felder {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 10px 16px;
-}
-.s3-felder label {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 13px;
-}
-.s3-felder label.schalter {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-.s3-felder span {
-  color: var(--muted);
-  font-size: 12px;
-}
-.s3-felder input[type="text"],
-.s3-felder input[type="password"],
-.s3-felder input:not([type]) {
-  padding: 6px 9px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: inherit;
-  font: inherit;
-}
 .einstellung-aktionen {
   margin-top: 12px;
 }
@@ -2490,47 +2417,6 @@ textarea::placeholder {
   cursor: pointer;
 }
 
-/* The shell around a button that a list opens under: import and export in the
-   toolbar, the export on an individual space. */
-.klappmenue {
-  position: relative;
-}
-
-/* Menus in the sidebar hang on the SIDEBAR, not on their button.
-   Before, the list stood with right: 0 under a button that is 76 pixels wide
-   and sits 76 pixels from the edge: 200 pixels of list did not fit there, it
-   stuck 47 pixels out of the window, and "As a new space" was cut down to "s a
-   new space". As wide as the sidebar, on the other hand, it can always stand,
-   and both menus of the toolbar open on the same edge. */
-.sidebar-werkzeuge {
-  position: relative;
-}
-/* Collapsing begins a row of its own. Nothing is created by it, it only
-   switches the view -- and without the firm separation it would hang, depending
-   on the width of the sidebar, sometimes behind the export, sometimes below
-   it. */
-.sidebar-werkzeuge .klapp-alles {
-  flex-basis: 100%;
-  /* Across the full width, so the alignment has to be stated: a button
-     otherwise centres its label, and the word would be the only one in the
-     sidebar sitting in the middle. */
-  text-align: left;
-}
-.sidebar-werkzeuge .klappmenue,
-.sidebar-werkzeuge .exportmenue {
-  position: static;
-  /* A block around the button gets a line of text with a descender and is
-     thereby taller than the button itself; import and export therefore stood
-     two pixels lower than the two buttons without a shell beside them. As flex
-     no line of text arises, and all four sit at the same height. */
-  display: flex;
-  align-items: center;
-}
-.sidebar-werkzeuge .klappliste {
-  left: 6px;
-  right: 6px;
-  min-width: 0;
-}
 /* The button one of these lists opens under. Without a position of its own the
    list hangs on the nearest positioned ancestor and thus on the window edge,
    instead of under the button it belongs to. */
@@ -2897,11 +2783,6 @@ textarea::placeholder {
   flex: 0 0 26px;
   padding: 0;
   text-align: left;
-}
-/* A heading without a collapse triangle still has to be indented by its width,
-   otherwise its cog would be the only one out of line. */
-.sidebar-section-title.ohne-klappe {
-  padding-left: 34px;
 }
 
 .klapp-btn:hover {
@@ -3585,22 +3466,6 @@ textarea::placeholder {
   fill: none;
 }
 
-/* Tool row above the sections. It belongs to no space and therefore stands in
-   no heading. */
-.sidebar-werkzeuge {
-  display: flex;
-  align-items: center;
-  /* The ROW may wrap, not the button: in a narrow sidebar the arrow otherwise
-     slips over its word and the tool looks broken. Hence wrap here and nowrap
-     on the button. */
-  flex-wrap: wrap;
-  /* Set tight, because four words have to fit into a 260px wide sidebar: with
-     the wider spacing from before, the export fell into the next line as soon
-     as the space became a "Ablage". */
-  gap: 4px 6px;
-  padding: 2px 10px 6px;
-}
-
 /* First start: no tree, no empty headings, only the next step. */
 .leerer-anfang {
   display: flex;
@@ -4003,7 +3868,6 @@ textarea::placeholder {
 .anmelde-tabelle td code {
   overflow-wrap: anywhere;
 }
-
 
 /* Buttons at the end of a table row. Set as links and not as boxes: in a table
    with twenty rows forty buttons would be the most conspicuous thing on the
@@ -5225,10 +5089,6 @@ textarea::placeholder {
 }
 .schlagwort-neu input {
   flex: 1;
-}
-/* The tag list under its row in the sidebar, indented one step. */
-.schlagwort-zweige {
-  padding-left: 14px;
 }
 
 /* Overview of all tags: cards in a grid, each tinted with its own colour. */

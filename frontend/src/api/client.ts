@@ -1318,8 +1318,6 @@ export const api = {
   rechner: () => req<RechnerListe>("/system/hosts"),
   rechnerAnlegen: (r: RechnerEingabe) =>
     req<Rechner>("/system/hosts", { method: "POST", body: JSON.stringify(r) }),
-  rechnerAendern: (id: string, r: RechnerEingabe) =>
-    req<Rechner>(`/system/hosts/${id}`, { method: "PUT", body: JSON.stringify(r) }),
   rechnerLoeschen: (id: string) =>
     req<{ ok: boolean }>(`/system/hosts/${id}`, { method: "DELETE" }),
 

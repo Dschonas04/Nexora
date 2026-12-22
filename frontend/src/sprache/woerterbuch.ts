@@ -953,6 +953,7 @@ export const PAARE: [string, string][] = [
   ["Konto gelöscht", "Account deleted"],
   ["Rolle geändert", "Role changed"],
   ["Passwort geändert", "Password changed"],
+  ["Passwort geändert, aber andere Sitzungen laufen noch", "Password changed, but other sessions are still running"],
   ["Passwort zurückgesetzt", "Password reset"],
   ["Passwortwechsel abgelehnt", "Password change refused"],
   ["Zweiter Faktor eingeschaltet", "Second factor switched on"],

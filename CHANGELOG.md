@@ -13,6 +13,23 @@ same tags: `ghcr.io/dschonas04/nexora-{backend,frontend}` and, since 2.0.1,
 
 ## [Unreleased]
 
+## [3.8.1]: 2026-12-22
+
+### Security
+
+- **Changing a password now ends the other sessions.** The query behind it compared a `uuid` with a `text` value, PostgreSQL rejected it every time, and the error was reported as "no other session was open". Somebody signed in on another device therefore stayed signed in, both after changing one's own password and after an administrator set a new one. If that fails today, the answer says so. Whoever changed a password because an account was compromised should change it once more after the update.
+
+### Fixed
+
+- Lists cut off without a word. When a row could not be read or the connection broke halfway, the rest of a list was missing and nothing said so. Such a request now answers with an error.
+- An export whose attachments could not be listed produced an archive without them. It now fails instead.
+- Administration, Content: the figures for pages in the index, pages without search text and attachments always showed 0 since 3.0.
+- Administration broke when its state could not be loaded; it now shows the reason.
+
+### Changed
+
+- The administration page, one component of 2,700 lines, is split into one file per topic. Every topic loads only what it shows.
+
 ## [3.8.0]: 2026-12-16
 
 ### Added
@@ -492,7 +509,8 @@ this release; see 2.1.0 for what became free since. Markdown import and export
 are free regardless, because the way out of a system must never sit behind a
 key. On 2030-08-19 the whole thing becomes Apache 2.0.
 
-[Unreleased]: https://github.com/Dschonas04/Nexora/compare/v3.8.0...main
+[Unreleased]: https://github.com/Dschonas04/Nexora/compare/v3.8.1...main
+[3.8.1]: https://github.com/Dschonas04/Nexora/releases/tag/v3.8.1
 [3.8.0]: https://github.com/Dschonas04/Nexora/releases/tag/v3.8.0
 [3.7.2]: https://github.com/Dschonas04/Nexora/releases/tag/v3.7.2
 [3.7.1]: https://github.com/Dschonas04/Nexora/releases/tag/v3.7.1
