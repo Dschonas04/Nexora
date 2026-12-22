@@ -31,8 +31,8 @@ const Ctx = createContext<{ design: Design; neuLaden: () => void }>({
 // read them from the stylesheet at runtime, and that costs more than it brings.
 export const GRUND: Record<string, string> = {
   weiss: "#ffffff",
-  grau: "#f7f7f6",
-  dunkel: "#1f1f1e",
+  grau: "#f3f6f9",
+  dunkel: "#1b2632",
 };
 
 // The choice offered to an account. It used to sit in EinstellungenView,
@@ -40,7 +40,7 @@ export const GRUND: Record<string, string> = {
 // the account and not to the instance, the vocabulary belongs where anwenden
 // sits too.
 export const GRUNDTOENE: { value: string; title: string }[] = [
-  { value: "grau", title: "Off-white" },
+  { value: "grau", title: "Light" },
   { value: "weiss", title: "Pure white" },
   { value: "dunkel", title: "Dark" },
 ];
@@ -50,9 +50,9 @@ export const GRUNDTOENE: { value: string; title: string }[] = [
 // is the price for a tile being able to show the tone without reading the
 // stylesheet at runtime. If a tone changes there, it has to change here too.
 export const TON_MARKEN: Record<string, string[]> = {
-  grau: ["#f7f7f6", "#ffffff", "#e2e2df", "#37352f"],
-  weiss: ["#ffffff", "#ffffff", "#ededec", "#37352f"],
-  dunkel: ["#1f1f1e", "#2a2a28", "#3a3a37", "#e6e5e2"],
+  grau: ["#f3f6f9", "#ffffff", "#c9d3dd", "#17222e"],
+  weiss: ["#ffffff", "#ffffff", "#d3dce5", "#17222e"],
+  dunkel: ["#1b2632", "#1f2b38", "#3d4e60", "#e2e9f0"],
 };
 
 export const AKZENTE = [

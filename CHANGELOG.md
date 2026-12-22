@@ -13,6 +13,14 @@ same tags: `ghcr.io/dschonas04/nexora-{backend,frontend}` and, since 2.0.1,
 
 ## [Unreleased]
 
+## [3.10.0]: 2026-12-22
+
+### Changed
+
+- New look: straight edges, blue-tinted tones instead of warm grey, labels in
+  sentence case. The page in hand carries a mark in the accent colour. The three
+  base tones keep their names in the API; "Off-white" is now called "Light".
+
 ## [3.9.0]: 2026-12-22
 
 ### Added

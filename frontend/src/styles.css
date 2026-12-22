@@ -3,17 +3,17 @@
    single component having to know about it.
 
    The default is "grau": pure white on a large screen is more tiring to read, a
-   slightly greyed ground takes the harshness out without looking like dark
+   slightly tinted ground takes the harshness out without looking like dark
    mode. */
 :root,
 :root[data-grundton="grau"] {
-  --bg: #f7f7f6;
+  --bg: #f3f6f9;
   --flaeche: #ffffff;
-  --sidebar-bg: #efefed;
-  --text: #37352f;
-  --muted: #86847f;
-  --border: #e2e2df;
-  --hover: #e7e7e4;
+  --sidebar-bg: #e4ebf2;
+  --text: #17222e;
+  --muted: #566574;
+  --border: #c9d3dd;
+  --hover: #d9e3ed;
   --accent: #1b6ec2;
   /* Computed by design.tsx and overwritten here. The defaults only apply for
      the moment before the first render. */
@@ -21,41 +21,41 @@
   --accent-lesbar: #1a6fbf;
   /* Tinted surfaces. They used to be hard wired and turned into light boxes
      with light text in dark mode. */
-  --fehler-bg: #fdecea;
+  --fehler-bg: #fdeceb;
   --fehler-rand: #f0c4bf;
-  --fehler-text: #c0392b;
+  --fehler-text: #b3261e;
   --hinweis-bg: #e7f0fb;
   --lesen-bg: #fbf3d9;
   --lesen-text: #7a5c00;
   --erfolg-bg: rgba(46, 160, 67, 0.12);
-  --erfolg-text: #1a7f37;
-  --radius: 6px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --erfolg-text: #26743a;
+  --radius: 2px;
+  --font: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
 }
 
 :root[data-grundton="weiss"] {
   --bg: #ffffff;
   --flaeche: #ffffff;
-  --sidebar-bg: #fbfbfa;
-  --text: #37352f;
-  --muted: #9b9a97;
-  --border: #ededec;
-  --hover: #efefee;
+  --sidebar-bg: #f0f4f8;
+  --text: #17222e;
+  --muted: #566574;
+  --border: #d3dce5;
+  --hover: #e3eaf1;
 }
 
 :root[data-grundton="dunkel"] {
-  --bg: #1f1f1e;
-  --flaeche: #2a2a28;
-  --sidebar-bg: #191918;
-  --text: #e6e5e2;
-  --muted: #9a9892;
-  --border: #3a3a37;
-  --hover: #333330;
+  --bg: #1b2632;
+  --flaeche: #1f2b38;
+  --sidebar-bg: #172a3d;
+  --text: #e2e9f0;
+  --muted: #9dacbb;
+  --border: #3d4e60;
+  --hover: #2d3b4a;
   /* In the dark the tinted surfaces are dark shadings, not light pastels,
      otherwise an error box glows like a lamp. */
   --fehler-bg: rgba(207, 34, 46, 0.16);
   --fehler-rand: rgba(207, 34, 46, 0.45);
-  --fehler-text: #f28b82;
+  --fehler-text: #ff9d95;
   --hinweis-bg: rgba(35, 131, 226, 0.18);
   --lesen-bg: rgba(217, 164, 6, 0.16);
   --lesen-text: #e3c04a;
@@ -130,7 +130,7 @@ a {
   touch-action: none;
 }
 .leiste-kante:hover {
-  background: #2383e2;
+  background: var(--accent);
   opacity: 0.5;
 }
 
@@ -181,8 +181,6 @@ a {
 .sidebar-section-title {
   font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
   padding: 4px 8px;
   display: flex;
@@ -207,7 +205,7 @@ a {
 /* The face on the account. As a circle, because a rectangular photo in a row
    looks like an attachment and not like a person. */
 .profilbild {
-  border-radius: 50%;
+  border-radius: 2px;
   flex: none;
   object-fit: cover;
   display: inline-flex;
@@ -233,7 +231,7 @@ a {
   gap: 8px;
   padding: 6px 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: 2px;
   background: transparent;
   color: var(--text);
   font-size: 13px;
@@ -262,7 +260,7 @@ a {
   z-index: 40;
   background: var(--flaeche, #fff);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   box-shadow: 0 6px 24px rgba(15, 15, 15, 0.18);
   padding: 4px;
   overflow: hidden;
@@ -285,7 +283,7 @@ a {
   width: 100%;
   padding: 8px 10px;
   border: none;
-  border-radius: 5px;
+  border-radius: 2px;
   background: transparent;
   color: var(--text);
   font-size: 13px;
@@ -357,8 +355,9 @@ a {
 }
 
 .tree-row.active {
-  background: var(--hover);
-  font-weight: 500;
+  background: var(--flaeche);
+  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: 600;
 }
 
 /* The triangle of a page row. It stood at 10px and was thereby more to be
@@ -371,7 +370,7 @@ a {
   align-items: center;
   justify-content: center;
   color: var(--muted);
-  border-radius: 4px;
+  border-radius: 2px;
   flex-shrink: 0;
   font-size: 17px;
   line-height: 1;
@@ -405,7 +404,7 @@ a {
   color: var(--muted);
   width: 22px;
   height: 22px;
-  border-radius: 4px;
+  border-radius: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -523,7 +522,7 @@ a {
 .tag {
   font-size: 12px;
   padding: 2px 8px;
-  border-radius: 20px;
+  border-radius: 2px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -550,7 +549,7 @@ a {
 .auth-card {
   background: var(--flaeche);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 2px;
   padding: 32px;
   width: 340px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -684,13 +683,22 @@ textarea::placeholder {
 .bn-editor {
   padding-inline: 0 !important;
 }
+/* BlockNote brings its own typeface and a neutral grey for text and table
+   lines. Two classes, because its stylesheet arrives after this one. */
+.bn-container .bn-editor {
+  font-family: var(--font);
+  color: var(--text);
+}
+.bn-container .bn-editor :is(th, td) {
+  border-color: var(--border);
+}
 
 /* Added: spaces, sharing, versions, trash, graph */
 
 .tag-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 2px;
   display: inline-block;
   margin: 0 6px 0 2px;
   flex-shrink: 0;
@@ -715,7 +723,7 @@ textarea::placeholder {
 .pill {
   font-size: 11px;
   padding: 2px 8px;
-  border-radius: 20px;
+  border-radius: 2px;
   background: var(--hover);
   color: var(--muted);
 }
@@ -830,8 +838,6 @@ textarea::placeholder {
 .section-label {
   font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 .attachment-list {
@@ -848,7 +854,7 @@ textarea::placeholder {
 .attachment-thumb {
   width: 36px;
   height: 36px;
-  border-radius: 6px;
+  border-radius: 2px;
   object-fit: cover;
   border: 1px solid var(--border);
   cursor: pointer;
@@ -895,7 +901,7 @@ textarea::placeholder {
 }
 .qv-box {
   background: var(--bg, #fff);
-  border-radius: 10px;
+  border-radius: 2px;
   width: 900px;
   max-width: 95vw;
   max-height: 92vh;
@@ -1040,7 +1046,7 @@ textarea::placeholder {
   gap: 8px;
   padding: 8px 12px;
   background: var(--flaeche, #fff);
-  border-bottom: 1px solid var(--rand, #e9e9e7);
+  border-bottom: 1px solid var(--border);
 }
 .pdfm-name {
   font-weight: 600;
@@ -1057,7 +1063,7 @@ textarea::placeholder {
 .pdfm-farbe {
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: 2px;
   border: 2px solid transparent;
   cursor: pointer;
   padding: 0;
@@ -1075,7 +1081,7 @@ textarea::placeholder {
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  background: var(--bg-2, #f7f6f3);
+  background: var(--hover);
 }
 .pdfm-blatt {
   position: relative;
@@ -1105,8 +1111,8 @@ textarea::placeholder {
   width: 240px;
   padding: 4px 6px;
   font-size: 13px;
-  border: 1px solid var(--rand, #e9e9e7);
-  border-radius: 4px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
   background: var(--flaeche, #fff);
   color: var(--text, #37352f);
   box-shadow: 0 2px 8px rgba(15, 15, 15, 0.18);
@@ -1124,7 +1130,7 @@ textarea::placeholder {
 }
 .modal {
   background: var(--flaeche);
-  border-radius: 10px;
+  border-radius: 2px;
   width: 480px;
   max-width: 92vw;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
@@ -1280,7 +1286,7 @@ textarea::placeholder {
 .mitschreibender {
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1527,8 +1533,6 @@ textarea::placeholder {
 }
 .backlinks-title {
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
   margin-bottom: 8px;
 }
@@ -1557,8 +1561,6 @@ textarea::placeholder {
 }
 .page-links-title {
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
   margin-bottom: 8px;
 }
@@ -1601,7 +1603,7 @@ textarea::placeholder {
   color: var(--muted);
   font-size: 11px;
   padding: 2px 4px;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 .page-link-chip .x:hover {
   color: var(--fehler-text);
@@ -1635,7 +1637,7 @@ textarea::placeholder {
   overflow-y: auto;
   background: var(--bg, #fff);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   padding: 4px;
 }
@@ -1648,7 +1650,7 @@ textarea::placeholder {
   padding: 6px 10px;
   font-size: 13px;
   color: var(--text, #37352f);
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
 }
 .page-link-option:hover {
@@ -1667,8 +1669,6 @@ textarea::placeholder {
 }
 .local-graph-title {
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
   margin-bottom: 8px;
 }
@@ -1693,7 +1693,7 @@ textarea::placeholder {
 }
 .tree-row.drop-target,
 .sidebar-section-title.drop-target {
-  outline: 2px solid #2383e2;
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
   border-radius: var(--radius);
   background: rgba(35, 131, 226, 0.08);
@@ -1721,7 +1721,7 @@ textarea::placeholder {
   height: 6px;
 }
 .tree-luecke.aktiv {
-  background: #2383e2;
+  background: var(--accent);
   box-shadow: 0 0 0 1px rgba(35, 131, 226, 0.35);
 }
 
@@ -1729,7 +1729,7 @@ textarea::placeholder {
    it, not a frame around it: the frame means "into this one", and that is
    exactly what is NOT meant here. */
 .sidebar-section-title.space-davor {
-  box-shadow: inset 0 3px 0 -1px #2383e2;
+  box-shadow: inset 0 3px 0 -1px var(--accent);
 }
 .sidebar-section-title.dragging {
   opacity: 0.45;
@@ -1754,7 +1754,7 @@ textarea::placeholder {
   font-size: 30px;
   line-height: 1;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 2px;
   color: #fff;
   background: rgba(0, 0, 0, 0.35);
 }
@@ -1860,7 +1860,7 @@ textarea::placeholder {
 }
 .fehler {
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--fehler-bg);
   color: var(--fehler-text);
   margin: 10px 0;
@@ -1879,7 +1879,7 @@ textarea::placeholder {
   flex-wrap: wrap;
   margin: 0 0 12px;
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--sidebar-bg);
   border: 1px solid var(--border);
 }
@@ -1913,7 +1913,7 @@ textarea::placeholder {
   font: inherit;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg, #fff);
   color: inherit;
 }
@@ -2065,7 +2065,7 @@ textarea::placeholder {
 }
 .einstellung {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 14px 16px;
   margin-top: 10px;
 }
@@ -2129,7 +2129,7 @@ textarea::placeholder {
   width: 220px;
   padding: 6px 9px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg, #fff);
   color: inherit;
   font: inherit;
@@ -2160,7 +2160,7 @@ textarea::placeholder {
 }
 .kachel {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 10px 14px;
   min-width: 110px;
 }
@@ -2181,7 +2181,7 @@ textarea::placeholder {
 .pill.frei {
   background: rgba(46, 160, 67, 0.14);
   border-color: rgba(46, 160, 67, 0.45);
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 /* Deliberately kept neutral instead of yellow: the box stays on the page as
@@ -2191,7 +2191,7 @@ textarea::placeholder {
 .warnkasten {
   border: 1px solid var(--border);
   background: var(--sidebar-bg);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 12px 16px;
   margin: 14px 0;
 }
@@ -2201,7 +2201,7 @@ textarea::placeholder {
 }
 .hinweis-ok {
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--erfolg-bg);
   color: var(--erfolg-text);
   margin: 10px 0;
@@ -2248,7 +2248,7 @@ textarea::placeholder {
   display: flex;
   height: 64px;
   border: 1px solid;
-  border-radius: 8px;
+  border-radius: 2px;
   overflow: hidden;
   transition: box-shadow 0.12s;
 }
@@ -2274,7 +2274,7 @@ textarea::placeholder {
 .tonkachel-zeilen i {
   display: block;
   height: 5px;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .tonkachel-name {
   display: flex;
@@ -2304,7 +2304,7 @@ textarea::placeholder {
   height: 26px;
   flex: none;
   border: 1px solid var(--border);
-  border-radius: 50%;
+  border-radius: 2px;
   cursor: pointer;
   padding: 0;
 }
@@ -2321,7 +2321,7 @@ textarea::placeholder {
   text-transform: lowercase;
   padding: 6px 9px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--flaeche);
   color: var(--text);
   margin-left: 6px;
@@ -2357,7 +2357,7 @@ textarea::placeholder {
   height: 28px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 50%;
+  border-radius: 2px;
   background: none;
   cursor: pointer;
   overflow: hidden;
@@ -2369,11 +2369,11 @@ textarea::placeholder {
 }
 .farbwaehler::-webkit-color-swatch {
   border: none;
-  border-radius: 50%;
+  border-radius: 2px;
 }
 .farbwaehler::-moz-color-swatch {
   border: none;
-  border-radius: 50%;
+  border-radius: 2px;
 }
 
 .einstellung-aktionen {
@@ -2396,7 +2396,7 @@ textarea::placeholder {
   height: 12px;
   margin-right: 8px;
   display: inline-block;
-  border-radius: 50%;
+  border-radius: 2px;
   vertical-align: middle;
 }
 .tagkopf {
@@ -2434,7 +2434,7 @@ textarea::placeholder {
   overflow-y: auto;
   background: var(--flaeche);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   padding: 4px;
 }
@@ -2453,7 +2453,7 @@ textarea::placeholder {
   font: inherit;
   font-size: 13px;
   padding: 7px 8px;
-  border-radius: 5px;
+  border-radius: 2px;
   cursor: pointer;
 }
 .klappeintrag:hover {
@@ -2490,7 +2490,7 @@ textarea::placeholder {
   width: 100%;
   padding: 6px 9px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg);
   color: inherit;
   font: inherit;
@@ -2501,7 +2501,7 @@ textarea::placeholder {
   align-items: center;
   gap: 8px;
   padding: 5px 4px;
-  border-radius: 5px;
+  border-radius: 2px;
   cursor: pointer;
 }
 .mitglied:hover {
@@ -2525,8 +2525,6 @@ textarea::placeholder {
   margin: 20px 0 8px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 /* A hairline carries the heading to its end instead of letting it break off in
@@ -2551,7 +2549,7 @@ textarea::placeholder {
   height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: 2px;
   background: var(--flaeche);
   color: var(--muted);
   font-size: 12px;
@@ -2560,12 +2558,12 @@ textarea::placeholder {
   user-select: none;
 }
 .rechte-zeichen.gruppe {
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .rechte-liste {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .rechte-zeile {
@@ -2611,7 +2609,7 @@ textarea::placeholder {
 .rechte-zeile select {
   padding: 5px 8px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 2px;
   background: var(--bg);
   color: inherit;
   font: inherit;
@@ -2622,7 +2620,7 @@ textarea::placeholder {
   width: 100%;
   padding: 8px 11px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bg);
   color: inherit;
   font: inherit;
@@ -2637,7 +2635,7 @@ textarea::placeholder {
 .rechte-auswahl {
   margin-top: 8px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 2px;
   max-height: 180px;
   overflow-y: auto;
 }
@@ -2675,7 +2673,7 @@ textarea::placeholder {
   gap: 10px;
   padding: 8px 10px 8px 12px;
   border: 1px solid var(--accent);
-  border-radius: 10px;
+  border-radius: 2px;
   background: var(--flaeche);
 }
 
@@ -2692,7 +2690,7 @@ textarea::placeholder {
   flex: 1 1 auto;
   display: flex;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .rechte-sprosse {
@@ -2732,7 +2730,7 @@ textarea::placeholder {
 /* Dateien per Ziehen und Ablegen */
 .attachments {
   position: relative;
-  border-radius: 8px;
+  border-radius: 2px;
   transition: outline-color 120ms ease-out;
   outline: 2px dashed transparent;
   outline-offset: 4px;
@@ -2749,7 +2747,7 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--flaeche);
   opacity: 0.92;
   font-size: 14px;
@@ -2834,15 +2832,13 @@ textarea::placeholder {
   padding: 6px;
   background: var(--flaeche);
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 2px;
 }
 
 .sichtbarkeit-kopf {
   padding: 2px 8px 6px;
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .sichtbarkeit-eintrag {
@@ -2857,7 +2853,7 @@ textarea::placeholder {
   font: inherit;
   font-size: 13px;
   padding: 5px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
 }
 .sichtbarkeit-text {
@@ -2944,7 +2940,7 @@ textarea::placeholder {
 .webablage-baum a {
   display: block;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: 2px;
   color: inherit;
   text-decoration: none;
   font-size: 13px;
@@ -3029,7 +3025,7 @@ textarea::placeholder {
   gap: 8px;
   margin-top: 8px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   font-size: 13px;
   background: var(--fehler-bg);
   color: var(--fehler-text);
@@ -3056,7 +3052,7 @@ textarea::placeholder {
   overflow-x: auto;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--flaeche);
   color: var(--text);
 }
@@ -3083,7 +3079,7 @@ textarea::placeholder {
 .schluesselliste code {
   font-size: 12px;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--hover);
 }
 
@@ -3107,7 +3103,7 @@ textarea::placeholder {
   min-height: 150px;
   padding: 20px;
   border: 2px dashed var(--border);
-  border-radius: 10px;
+  border-radius: 2px;
   cursor: pointer;
   text-align: center;
 }
@@ -3131,7 +3127,7 @@ textarea::placeholder {
 }
 .einfuhr-hinweis code {
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--flaeche);
   font-size: 12px;
 }
@@ -3146,7 +3142,7 @@ textarea::placeholder {
   max-height: 240px;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   font-size: 13px;
   line-height: 1.6;
 }
@@ -3154,7 +3150,7 @@ textarea::placeholder {
   max-height: 260px;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 8px 4px;
   margin-bottom: 4px;
 }
@@ -3195,7 +3191,7 @@ textarea::placeholder {
   min-width: 0;
   padding: 4px 6px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg);
   color: inherit;
   font: inherit;
@@ -3228,7 +3224,7 @@ textarea::placeholder {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 .such-knoepfe .icon-btn:hover {
   background: var(--hover);
@@ -3241,7 +3237,7 @@ textarea::placeholder {
   margin-left: auto;
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: 2px;
   background: var(--accent);
   color: #fff;
   font-size: 11px;
@@ -3270,7 +3266,7 @@ textarea::placeholder {
   /* Inside rather than outside: the hover highlight should encompass the row
      and not cling to the text, and the rounding needs room. */
   padding: 10px 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   border-bottom: 1px solid var(--border);
 }
 .postfach-zeile:hover {
@@ -3315,7 +3311,7 @@ textarea::placeholder {
   width: 8px;
   height: 8px;
   margin-top: 6px;
-  border-radius: 50%;
+  border-radius: 2px;
   background: transparent;
 }
 .postfach-zeile.ungelesen .postfach-punkt {
@@ -3354,7 +3350,7 @@ textarea::placeholder {
   height: 12px;
   /* Round instead of square: a bar with edges reads as a box belonging to the
      page. What is meant is only the place where text will stand. */
-  border-radius: 999px;
+  border-radius: 2px;
   /* Mixed from the text colour instead of the border colour. The border is
      almost white on a light ground and almost black in the dark; the mix keeps
      the same slight distance to the background in every base tone. */
@@ -3439,7 +3435,7 @@ textarea::placeholder {
   background: none;
   color: inherit;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 2px;
   line-height: 0;
 }
 
@@ -3589,7 +3585,7 @@ textarea::placeholder {
 
 .hochlauf-bahn {
   height: 4px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--text) 10%, transparent);
   overflow: hidden;
 }
@@ -3597,7 +3593,7 @@ textarea::placeholder {
 .hochlauf-fortschritt {
   height: 100%;
   background: var(--accent);
-  border-radius: 999px;
+  border-radius: 2px;
   /* Short enough to follow reality, long enough not to twitch. */
   transition: width 0.15s linear;
 }
@@ -3732,7 +3728,7 @@ textarea::placeholder {
 .fehlergrenze {
   border: 1px solid var(--fehler-rand);
   background: var(--fehler-bg);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 16px;
   margin: 12px 0;
   display: flex;
@@ -3811,7 +3807,7 @@ textarea::placeholder {
   overflow-y: auto;
   background: var(--flaeche);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   padding: 4px;
 }
@@ -3938,7 +3934,7 @@ textarea::placeholder {
 }
 .kennzahl {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 12px 14px;
   background: var(--flaeche);
   /* Fixed height. The content changes every two seconds, and a box that changes
@@ -3976,13 +3972,13 @@ textarea::placeholder {
    can be read across the whole bar and not only at its end. */
 .fuellstand {
   height: 5px;
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
   margin-top: 7px;
 }
 .fuellstand-fuellung {
   height: 100%;
-  border-radius: 3px;
+  border-radius: 2px;
   transition: width 0.4s ease;
 }
 .fuellstand.gut {
@@ -4138,8 +4134,6 @@ textarea::placeholder {
 .lizenz-feldname {
   display: block;
   font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .lizenz-feldwert {
@@ -4183,7 +4177,6 @@ textarea::placeholder {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  text-transform: uppercase;
   color: var(--muted);
   margin: 34px 0 4px;
   padding-bottom: 8px;
@@ -4274,7 +4267,7 @@ textarea::placeholder {
 .codefeld {
   padding: 6px 9px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bg);
   /* Expressly the text colour and not inherit: the field stands inside a
      <label> that is muted, and would otherwise inherit its grey -- the entered
@@ -4392,7 +4385,6 @@ textarea::placeholder {
   padding: 8px 10px;
   margin: 6px 0 0;
   font-size: 13px;
-  letter-spacing: 0.08em;
   word-break: break-all;
   background: var(--bg);
   border: 1px solid var(--border);
@@ -4419,7 +4411,6 @@ textarea::placeholder {
 }
 .codeliste code {
   font-size: 14px;
-  letter-spacing: 0.06em;
 }
 /* A sentence that carries a warning without needing a whole box for it. */
 .fehlertext {
@@ -4553,7 +4544,7 @@ textarea::placeholder {
 .sprachwahl {
   display: inline-flex;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 2px;
   overflow: hidden;
   margin: 4px 0 16px;
 }
@@ -4942,7 +4933,7 @@ textarea::placeholder {
   border: 1px solid var(--border);
   background: var(--flaeche);
   color: var(--text);
-  border-radius: 999px;
+  border-radius: 2px;
   padding: 3px 12px;
   font: inherit;
   font-size: 13px;
@@ -5074,7 +5065,7 @@ textarea::placeholder {
   align-items: center;
   gap: 6px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 2px;
   padding: 2px 4px 2px 10px;
   font-size: 13px;
 }
@@ -5232,7 +5223,7 @@ textarea::placeholder {
 .farbtupfer {
   width: 18px;
   height: 18px;
-  border-radius: 50%;
+  border-radius: 2px;
   border: 2px solid var(--flaeche);
   box-shadow: 0 0 0 1px var(--border);
   padding: 0;
@@ -5259,7 +5250,7 @@ textarea::placeholder {
   padding: 10px;
   background: var(--flaeche);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 2px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
 }
 .farbtupfer-wahl .farbtupfer {
@@ -5393,7 +5384,7 @@ textarea::placeholder {
   font-size: 11.5px;
   background: var(--flaeche);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -5641,7 +5632,7 @@ textarea::placeholder {
   flex: 1;
   text-align: center;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 8px 4px;
 }
 .lern-kasten-balken {
@@ -5655,13 +5646,13 @@ textarea::placeholder {
   width: 60%;
   min-height: 2px;
   background: var(--accent);
-  border-radius: 3px 3px 0 0;
+  border-radius: 2px;
 }
 .lern-karte {
   max-width: 680px;
   margin: 0 auto;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 20px 24px;
   background: var(--flaeche);
 }
@@ -5732,7 +5723,7 @@ textarea::placeholder {
   margin: 0 1px 0 3px;
   padding: 0 4px;
   border: 0;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--hinweis-bg);
   color: var(--accent-lesbar);
   font: 600 11px/18px var(--font);

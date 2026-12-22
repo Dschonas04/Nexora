@@ -22,7 +22,7 @@ if (schriftAuf("#ffd400") !== "#1a1a1a") fehler.push("yellow got white text");
 if (schriftAuf("#1a3a6b") !== "#ffffff") fehler.push("dark blue got dark text");
 
 // Every accent has to become readable on every base tone.
-for (const grund of ["#ffffff", "#f7f7f6", "#1f1f1e"]) {
+for (const grund of ["#ffffff", "#f3f6f9", "#1b2632"]) {
   for (const akzent of ["#1b6ec2", "#2383e2", "#2ea043", "#8250df", "#bf5b04", "#cf222e", "#57606a"]) {
     const l = lesbarAuf(akzent, grund);
     if (kontrast(ausHex(l), ausHex(grund)) < 4.4) {

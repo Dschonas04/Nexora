@@ -5,9 +5,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Nexora einrichten</title>
 <style>
-  :root { --grund: #f7f7f6; --text: #37352f; --leise: #86847f; --rand: #e3e2de; --feld: #fff; --knopf: #191919; --knopftext: #fff; --fehler: #c4382f; }
+  :root { --grund: #f3f6f9; --text: #17222e; --leise: #566574; --rand: #c9d3dd; --feld: #fff; --knopf: #1b6ec2; --knopftext: #fff; --fehler: #c4382f; }
   @media (prefers-color-scheme: dark) {
-    :root { --grund: #191919; --text: #e6e5e3; --leise: #9b9a97; --rand: #353535; --feld: #232323; --knopf: #e6e5e3; --knopftext: #191919; --fehler: #ff7b72; }
+    :root { --grund: #1b2632; --text: #e2e9f0; --leise: #9dacbb; --rand: #3d4e60; --feld: #1f2b38; --knopf: #1b6ec2; --knopftext: #fff; --fehler: #ff7b72; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--grund); color: var(--text);
@@ -17,10 +17,10 @@
   h1 { font-size: 22px; margin: 0 0 6px; }
   p { color: var(--leise); margin: 0 0 20px; }
   label { display: block; font-weight: 500; margin-bottom: 6px; }
-  input { width: 100%; padding: 9px 11px; border: 1px solid var(--rand); border-radius: 7px; background: var(--feld); color: var(--text); font: inherit; }
+  input { width: 100%; padding: 9px 11px; border: 1px solid var(--rand); border-radius: 2px; background: var(--feld); color: var(--text); font: inherit; }
   input:focus { outline: 2px solid #2383e2; outline-offset: -1px; }
   .knoepfe { display: flex; gap: 8px; margin-top: 14px; }
-  button { padding: 8px 14px; border-radius: 7px; border: 1px solid var(--rand); background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+  button { padding: 8px 14px; border-radius: 2px; border: 1px solid var(--rand); background: transparent; color: var(--text); font: inherit; cursor: pointer; }
   button.haupt { background: var(--knopf); color: var(--knopftext); border-color: var(--knopf); }
   button:disabled { opacity: .5; cursor: default; }
   .meldung { min-height: 21px; margin-top: 12px; font-size: 13px; }

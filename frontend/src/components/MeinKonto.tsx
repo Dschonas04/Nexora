@@ -56,7 +56,7 @@ const TEILE: { id: Teil; title: string; unter: string; symbol: SymbolName; grupp
 ];
 
 /**
- * Crop to a square in the centre and shrink: the picture appears as a circle,
+ * Crop to a square in the centre and shrink: the picture appears as a square,
  * and a distorted face is worse than a cropped one. A photo out of a camera has
  * several megabytes and is shown as a small circle -- shrinking it in the
  * browser saves line and disk.
@@ -522,7 +522,7 @@ function Profil() {
       />
       <p className="muted small">
         Das Bild wird auf {KANTE} × {KANTE} zugeschnitten und verkleinert, bevor es hochgeht,
-        mittig, weil es als Kreis erscheint. Sichtbar ist es für jeden, der hier angemeldet
+        mittig. Sichtbar ist es für jeden, der hier angemeldet
         ist.
       </p>
 
