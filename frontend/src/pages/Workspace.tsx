@@ -24,6 +24,8 @@ import { useEingabe, useRueckfrage } from "../components/Rueckfrage";
 const TrashView = lazy(() => import("./TrashView"));
 const TagsView = lazy(() => import("./TagsView"));
 const GraphView = lazy(() => import("./GraphView"));
+const FragenView = lazy(() => import("./FragenView"));
+const PflegeView = lazy(() => import("./PflegeView"));
 const EinstellungenView = lazy(() => import("./EinstellungenView"));
 const PostfachView = lazy(() => import("./PostfachView"));
 const LernView = lazy(() => import("./LernView"));
@@ -43,6 +45,10 @@ export default function Workspace() {
   const [ungelesen, setUngelesen] = useState(0);
   // Flashcards due now, for the number beside "Learn". Same rhythm as the inbox.
   const [faellig, setFaellig] = useState(0);
+  const [fragenAn, setFragenAn] = useState(false);
+  useEffect(() => {
+    api.fragenStand().then((s) => setFragenAn(s.available)).catch(() => {});
+  }, []);
 
   // useCallback keeps these stable, so the effect below runs once on mount
   // instead of on every render. A failed refresh is swallowed and simply leaves
@@ -229,6 +235,7 @@ export default function Workspace() {
         currentPath={loc.pathname}
         ungelesen={ungelesen}
         faellig={faellig}
+        fragenAn={fragenAn}
         onEingefuehrt={() => {
           refreshPages();
           refreshSpaces();
@@ -273,6 +280,8 @@ export default function Workspace() {
               }
             />
             <Route path="graph" element={<GraphView />} />
+            <Route path="fragen" element={<FragenView />} />
+            <Route path="pflege" element={<PflegeView onSeiten={refreshPages} />} />
             {/* Accounts and groups now live in the settings. The old addresses
                 stay valid and lead there; a bookmark shall not run into the
                 void. */}

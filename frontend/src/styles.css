@@ -5694,3 +5694,117 @@ textarea::placeholder {
   text-align: center;
   margin: 12px 0 0;
 }
+
+/* Ask the wiki */
+.frage-runde {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+.frage-titel {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+.frage-antwort {
+  max-width: 75ch;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.frage-antwort p,
+.frage-antwort ul,
+.frage-antwort ol {
+  margin: 0 0 10px;
+}
+.frage-antwort pre {
+  overflow-x: auto;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  background: var(--hover);
+}
+.frage-antwort code {
+  padding: 1px 4px;
+  background: var(--hover);
+}
+.frage-beleg {
+  min-width: 18px;
+  height: 18px;
+  margin: 0 1px 0 3px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--hinweis-bg);
+  color: var(--accent-lesbar);
+  font: 600 11px/18px var(--font);
+  text-align: center;
+  vertical-align: 1px;
+  cursor: pointer;
+}
+.frage-beleg:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.frage-beleg.fest {
+  display: inline-block;
+  margin: 0;
+  background: var(--hinweis-bg);
+  color: var(--accent-lesbar);
+  cursor: default;
+}
+.frage-quellen {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.frage-quellen li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.frage-eingabe {
+  margin: 20px 0 60px;
+}
+.frage-eingabe textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.frage-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.frage-leiste select {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px 8px;
+  background: var(--flaeche);
+  color: inherit;
+  font: inherit;
+}
+
+/* Wiki care */
+.pflege-abschnitt {
+  margin: 26px 0;
+}
+.pflege-abschnitt h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+.pflege-abschnitt h2 + p {
+  margin: 2px 0 6px;
+}
+.pflege-abschnitt .list-row {
+  gap: 12px;
+  flex-wrap: wrap;
+}

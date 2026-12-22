@@ -56,6 +56,10 @@ func (s *schreiberMitStatus) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	return h.Hijack()
 }
 
+// Unwrap lets http.ResponseController reach the writer below, which an answer
+// that arrives word by word needs for flushing.
+func (s *schreiberMitStatus) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
 // Messen counts every request and how long it took.
 func Messen(m *puls.Messer) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {

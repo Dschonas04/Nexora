@@ -80,9 +80,10 @@ export default function Suche() {
         Inhalt im Editor nicht.
       </p>
 
-      <h3>Lernkarten</h3>
+      <h3>Sprachmodell</h3>
       {feld("lernen_ki_adresse")}
       {feld("lernen_ki_modell")}
+      {feld("fragen_modell")}
       {feld("lernen_ki_schluessel")}
     </>
   );

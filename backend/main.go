@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -219,7 +220,19 @@ func main() {
 	r.Use(middleware.Messen(h.Puls))
 	r.Use(chimw.Logger)
 	r.Use(chimw.Recoverer) // a panicking handler must not take the process down
-	r.Use(chimw.Timeout(30 * time.Second))
+	// Thirty seconds for everything except what waits for a language model: that
+	// one may have to load first, and its client has a limit of its own.
+	frist := chimw.Timeout(30 * time.Second)
+	r.Use(func(weiter http.Handler) http.Handler {
+		begrenzt := frist(weiter)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost && (r.URL.Path == "/api/ask" || strings.HasSuffix(r.URL.Path, "/flashcards/generate")) {
+				weiter.ServeHTTP(w, r)
+				return
+			}
+			begrenzt.ServeHTTP(w, r)
+		})
+	})
 
 	// The full backup, outside the session group.
 	//
@@ -620,6 +633,14 @@ func main() {
 			// Knowledge graph
 			r.Get("/graph", h.Graph)
 
+			// What has come loose in the pages, and mending a link
+			r.Get("/care", h.Pflege)
+			r.Post("/care/link", h.VerweisUmbiegen)
+
+			// Ask the wiki
+			r.Get("/ask", h.FragenStand)
+			r.Post("/ask", h.Fragen)
+
 			r.Get("/favorites", h.ListFavorites)
 			r.Get("/tags", h.ListTags)
 			r.Post("/tags", h.CreateTag)
@@ -646,6 +667,8 @@ func main() {
 	go h.PapierkorbUhr(context.Background())
 	// Expired and revoked sessions disappear after a grace period.
 	go h.SitzungenUhr(context.Background())
+	// Passages for "Ask the wiki", once a language model is set up.
+	go h.AbschnitteUhr(context.Background())
 
 	srv := &http.Server{
 		Addr:              ":" + port,

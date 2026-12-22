@@ -13,6 +13,18 @@ same tags: `ghcr.io/dschonas04/nexora-{backend,frontend}` and, since 2.0.1,
 
 ## [Unreleased]
 
+## [3.9.0]: 2026-12-22
+
+### Added
+
+- **Ask the wiki.** A question in one's own words gets an answer from one's own pages, written as one watches, with the number of the page behind every statement. Follow-up questions keep the thread, a space narrows the search, and only pages the account may read are ever looked at. What the pages do not contain is not made up. It needs an OpenAI-compatible server under Administration, Content; a llama.cpp or Ollama at home is enough.
+- With an embedding model on the same server (`embeddinggemma` does well for German and English) questions also find pages that use other words. The vectors are kept in the ordinary database, no extension needed, and are left out of backups because they are computed anew.
+- **Wiki care.** One page lists what has come loose: links to titles that do not exist, pages without any connection, empty pages, pages with the same title and pages nobody has touched for months. After a page was renamed, one click points all links to the old title at the new one.
+
+### Fixed
+
+- Flashcards by the language model failed after 30 seconds, the general time limit for requests, although three minutes were meant. A model that has to load first now gets them.
+
 ## [3.8.1]: 2026-12-22
 
 ### Security

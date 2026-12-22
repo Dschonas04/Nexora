@@ -215,6 +215,41 @@ export interface Graph {
 //
 // It unwraps the backend's {"error": "..."} shape into a thrown Error and hangs
 // the HTTP status on it, so callers can tell a 403 from a 404 when they care.
+// Quelle is a passage an answer rests on; nr is its number in the text.
+export interface Quelle {
+  nr: number;
+  id: string;
+  title: string;
+  space: string;
+  heading: string;
+}
+
+export interface FragenStand {
+  available: boolean;
+  /** Pages with other words but the same meaning are found too. */
+  byMeaning: boolean;
+  pages: number;
+  /** How many of them are cut into passages already. */
+  ready: number;
+}
+
+export type FragenZeile =
+  | { type: "sources"; sources: Quelle[] }
+  | { type: "text"; text: string }
+  | { type: "error"; error: string }
+  | { type: "done" };
+
+// PflegeStand lists what has come loose among one's pages.
+export interface PflegeStand {
+  broken: { page: PageMeta; target: string; suggestion: string }[];
+  unlinked: PageMeta[];
+  old: PageMeta[];
+  empty: PageMeta[];
+  sameTitle: { title: string; pages: PageMeta[] }[];
+  pages: number;
+  days: number;
+}
+
 async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
   // Without a server everything is answered on the device; see lokal.ts.
   if (lokalModus()) return lokalAnfrage<T>(path, opts);
@@ -1377,6 +1412,44 @@ export const api = {
 
   // Knowledge graph
   graph: () => req<Graph>("/graph"),
+  pflege: (days: number) => req<PflegeStand>(`/care?days=${days}`),
+  verweisUmbiegen: (pageId: string, from: string, to: string) =>
+    req<void>("/care/link", { method: "POST", body: JSON.stringify({ pageId, from, to }) }),
+  fragenStand: () => req<FragenStand>("/ask"),
+  // The answer arrives line by line, one JSON object each, while it is written.
+  fragen: async (
+    frage: { question: string; space?: string; history: { question: string; answer: string }[] },
+    signal: AbortSignal,
+    zeile: (z: FragenZeile) => void,
+  ) => {
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(frage),
+      signal,
+    });
+    if (!res.ok || !res.body) {
+      const j = await res.json().catch(() => null);
+      throw new Error(j?.error ?? res.statusText);
+    }
+    const leser = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let rest = "";
+    let fertig = false;
+    for (;;) {
+      const { done, value } = await leser.read();
+      if (done) break;
+      const zeilen = (rest + value).split("\n");
+      rest = zeilen.pop() ?? "";
+      for (const z of zeilen) {
+        if (!z) continue;
+        const j = JSON.parse(z) as FragenZeile;
+        fertig = j.type === "done";
+        zeile(j);
+      }
+    }
+    if (!fertig) throw new Error("The connection broke before the answer was complete.");
+  },
 
   listTags: () => req<Tag[]>("/tags"),
   createTag: (name: string, color: string) =>

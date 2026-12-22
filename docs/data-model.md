@@ -275,6 +275,21 @@ Flashcards of the learning mode, one deck per account.
 
 Indexed `(user_id, faellig_am)` for the due count.
 
+### `seiten_abschnitte`, `seiten_abschnitte_stand`
+
+Pages cut into passages for "Ask the wiki". Derived, left out of backups and
+computed anew.
+
+| Column | Notes |
+|---|---|
+| `page_id`, `nr` | Primary key, → pages, cascade |
+| `ueberschrift`, `inhalt` | The heading above the passage and its text, up to 1,400 characters |
+| `vektor` | bytea, the unit vector as little-endian 32-bit floats. Empty without an embedding model |
+| `such_tsv` | Title, heading and text for the search by words, GIN index |
+
+`seiten_abschnitte_stand` holds per page which `updated_at` and which model the
+passages were made from.
+
 ### `pruefspur`
 
 | Column | Notes |

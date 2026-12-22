@@ -628,6 +628,26 @@ CREATE TABLE IF NOT EXISTS lernkarten (
 -- cards again from a changed page updates the answer instead.
 CREATE UNIQUE INDEX IF NOT EXISTS lernkarten_frage_idx ON lernkarten(user_id, page_id, frage);
 CREATE INDEX IF NOT EXISTS lernkarten_faellig_idx ON lernkarten(user_id, faellig_am);
+
+-- Pages cut into passages for "Ask the wiki". Everything in here is derived
+-- from the page and can be thrown away at any time, a backup leaves it out;
+-- vektor is the passage as 32-bit floats, empty without an embedding model.
+CREATE TABLE IF NOT EXISTS seiten_abschnitte (
+	page_id      uuid NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+	nr           integer NOT NULL,
+	ueberschrift text NOT NULL DEFAULT '',
+	inhalt       text NOT NULL,
+	vektor       bytea NOT NULL DEFAULT '',
+	such_tsv     tsvector NOT NULL,
+	PRIMARY KEY (page_id, nr)
+);
+CREATE INDEX IF NOT EXISTS seiten_abschnitte_such_idx ON seiten_abschnitte USING GIN (such_tsv);
+-- Which state of a page its passages were made from, and with which model.
+CREATE TABLE IF NOT EXISTS seiten_abschnitte_stand (
+	page_id uuid PRIMARY KEY REFERENCES pages(id) ON DELETE CASCADE,
+	von     timestamptz NOT NULL,
+	modell  text NOT NULL
+);
 `
 
 // Migrate applies the schema. It is idempotent and safe to run on every start,

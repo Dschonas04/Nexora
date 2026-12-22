@@ -13,7 +13,6 @@
 package handlers
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -694,7 +693,7 @@ func kiKarten(ctx context.Context, titel, text string) ([]kartenVorschlag, error
 	if r := []rune(text); len(r) > maxKITextLaenge {
 		text = string(r[:maxKITextLaenge])
 	}
-	koerper, _ := json.Marshal(map[string]any{
+	antwort, err := kiRuf(ctx, "/chat/completions", map[string]any{
 		"model":       wert("lernen_ki_modell"),
 		"temperature": 0.2,
 		"messages": []map[string]string{
@@ -702,24 +701,11 @@ func kiKarten(ctx context.Context, titel, text string) ([]kartenVorschlag, error
 			{"role": "user", "content": "# " + titel + "\n\n" + text},
 		},
 	})
-	adresse := strings.TrimRight(wert("lernen_ki_adresse"), "/") + "/chat/completions"
-	anfrage, err := http.NewRequestWithContext(ctx, http.MethodPost, adresse, bytes.NewReader(koerper))
 	if err != nil {
 		return nil, err
 	}
-	anfrage.Header.Set("Content-Type", "application/json")
-	if sch := wert("lernen_ki_schluessel"); sch != "" {
-		anfrage.Header.Set("Authorization", "Bearer "+sch)
-	}
-	antwort, err := kiClient.Do(anfrage)
-	if err != nil {
-		return nil, errors.New("nicht erreichbar")
-	}
 	defer antwort.Body.Close()
 	roh, _ := io.ReadAll(io.LimitReader(antwort.Body, 4<<20))
-	if antwort.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Antwort %d", antwort.StatusCode)
-	}
 	var ergebnis struct {
 		Choices []struct {
 			Message struct {

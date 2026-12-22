@@ -882,6 +882,92 @@ pruefe "eine fremde Karten-ID gibt es nicht" "404" \
 curl -s -o /dev/null -b "$KEKSE" -X DELETE "$BASIS/api/pages/$LERN"
 pruefe "im Papierkorb zählen die Karten nicht" "0" "$(hole "$BASIS/api/learn" | feld "['total']")"
 
+echo "== Wiki-Pflege"
+# A link into nothing is found, one inside code is not, and mending it leads to
+# the page that was meant.
+PZIEL=$(hole -X POST "$BASIS/api/pages" -H 'Content-Type: application/json' -d '{"title":"Pflegeziel"}' | feld "['id']")
+PVON=$(hole -X POST "$BASIS/api/pages" -H 'Content-Type: application/json' -d '{"title":"Pflegequelle"}' | feld "['id']")
+curl -s -b "$KEKSE" -X PUT "$BASIS/api/pages/$PVON" -H 'Content-Type: application/json' \
+     -d '{"content":[{"type":"paragraph","content":[{"type":"text","text":"Siehe [[Pflegezeil]].","styles":{}},{"type":"text","text":"[[Beispiel]]","styles":{"code":true}}]}]}' >/dev/null
+pruefe "der tote Verweis steht in der Liste, mit Vorschlag" "Pflegezeil>Pflegeziel" \
+       "$(hole "$BASIS/api/care" | python3 -c '
+import json,sys
+print(",".join(v["target"]+">"+v["suggestion"] for v in json.load(sys.stdin)["broken"] if v["page"]["title"]=="Pflegequelle"))')"
+pruefe "das Ziel hat noch keine Verbindung" "True" \
+       "$(hole "$BASIS/api/care" | python3 -c '
+import json,sys
+print("Pflegeziel" in [p["title"] for p in json.load(sys.stdin)["unlinked"]])')"
+pruefe "der Verweis lässt sich umbiegen" "204" \
+       "$(code -X POST "$BASIS/api/care/link" -H 'Content-Type: application/json' \
+          -d "{\"pageId\":\"$PVON\",\"from\":\"pflegezeil\",\"to\":\"Pflegeziel\"}")"
+pruefe "danach kennt das Ziel die Seite" "Pflegequelle" "$(hole "$BASIS/api/pages/$PZIEL/backlinks" | feld "[0]['title']")"
+pruefe "ein zweites Mal gibt es nichts zu biegen" "404" \
+       "$(code -X POST "$BASIS/api/care/link" -H 'Content-Type: application/json' \
+          -d "{\"pageId\":\"$PVON\",\"from\":\"Pflegezeil\",\"to\":\"Pflegeziel\"}")"
+
+echo "== Fragen ans Wiki"
+pruefe "ohne Sprachmodell geht keine Frage" "409" \
+       "$(code -X POST "$BASIS/api/ask" -H 'Content-Type: application/json' -d '{"question":"Was?"}')"
+# A stand-in for the model server: it embeds by counting letters and answers
+# with the first excerpt it was given.
+KIPORT=$((APIPORT + 1))
+python3 - "$KIPORT" <<'KI' >/dev/null 2>&1 &
+import json,sys
+from http.server import BaseHTTPRequestHandler,HTTPServer
+class H(BaseHTTPRequestHandler):
+    def do_POST(s):
+        j=json.loads(s.rfile.read(int(s.headers['Content-Length'])))
+        s.send_response(200); s.end_headers()
+        if s.path.endswith('/embeddings'):
+            v=[[t.lower().count(c)+0.01 for c in 'abcdefghijklmnopqrstuvwxyz'] for t in j['input']]
+            s.wfile.write(json.dumps({'data':[{'index':i,'embedding':x} for i,x in enumerate(v)]}).encode())
+        else:
+            t=j['messages'][-1]['content']; t=t[t.index('[1]'):].split('\n')[1]
+            for w in t.split(' '): s.wfile.write(('data: '+json.dumps({'choices':[{'delta':{'content':w+' '}}]})+'\n\n').encode())
+            s.wfile.write(b'data: [DONE]\n\n')
+HTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()
+KI
+KI_PID=$!
+for paar in "lernen_ki_adresse http://127.0.0.1:$KIPORT/v1" "lernen_ki_modell probe" "fragen_modell probe-embed"; do
+    curl -s -o /dev/null -b "$KEKSE" -X PUT "$BASIS/api/settings" -H 'Content-Type: application/json' \
+         -d "{\"key\":\"${paar%% *}\",\"value\":\"${paar#* }\"}"
+done
+FSEITE=$(hole -X POST "$BASIS/api/pages" -H 'Content-Type: application/json' -d '{"title":"Kaffeemaschine"}' | feld "['id']")
+curl -s -b "$KEKSE" -X PUT "$BASIS/api/pages/$FSEITE" -H 'Content-Type: application/json' \
+     -d '{"content":[{"type":"heading","props":{"level":2},"content":[{"type":"text","text":"Entkalken"}]},{"type":"paragraph","content":[{"type":"text","text":"Entkalkt wird jeden zweiten Montag."}]}]}' >/dev/null
+# Only quiet pages are taken; the clock is put back instead of waiting for it.
+psql -h 127.0.0.1 -p "$PGPORT" -U nexora nexora -qc "UPDATE pages SET updated_at = updated_at - interval '2 minutes'" >/dev/null
+for i in $(seq 1 60); do
+    sleep 1
+    [ "$(hole "$BASIS/api/ask" | python3 -c 'import json,sys; j=json.load(sys.stdin); print(j["ready"]==j["pages"]>0)')" = True ] && break
+done
+pruefe "alle Seiten sind zerlegt" "True" \
+       "$(hole "$BASIS/api/ask" | python3 -c 'import json,sys; j=json.load(sys.stdin); print(j["ready"]==j["pages"]>0 and j["byMeaning"])')"
+FRAGE='{"question":"Wann wird die Kaffeemaschine entkalkt?"}'
+antwort() { python3 -c '
+import json,sys
+z=[json.loads(l) for l in sys.stdin if l.strip()]
+print("Kaffeemaschine" in [q["title"] for q in z[0]["sources"]], z[-1]["type"], len(z)>3)'; }
+pruefe "die Frage findet die Seite und wird beantwortet" "True done True" \
+       "$(hole -X POST "$BASIS/api/ask" -H 'Content-Type: application/json' -d "$FRAGE" | antwort)"
+# What one may not read must not turn up in an answer either.
+curl -s -o /dev/null -b "$KEKSE" -X POST "$BASIS/api/users" -H 'Content-Type: application/json' \
+     -d '{"email":"fragt@example.org","name":"Fragt","password":"Fragt-ohne-Recht-1"}'
+FKEKSE="$ARBEIT/fragt.txt"
+curl -s -o /dev/null -c "$FKEKSE" -X POST "$BASIS/api/auth/login" -H 'Content-Type: application/json' \
+     -d '{"login":"fragt@example.org","password":"Fragt-ohne-Recht-1"}'
+pruefe "ein fremdes Konto bekommt die Seite nicht" "200 0" \
+       "$(curl -s -o /dev/null -w '%{http_code} ' -b "$FKEKSE" "$BASIS/api/ask"; curl -s -b "$FKEKSE" -X POST "$BASIS/api/ask" -H 'Content-Type: application/json' -d "$FRAGE" | grep -c Kaffeemaschine)"
+pruefe "eine leere Frage wird abgewiesen" "400" \
+       "$(code -X POST "$BASIS/api/ask" -H 'Content-Type: application/json' -d '{"question":" "}')"
+psql -h 127.0.0.1 -p "$PGPORT" -U nexora nexora -qc "UPDATE seiten_abschnitte SET inhalt='GEHEIM' WHERE page_id='$FSEITE'; UPDATE pages SET deleted_at=now() WHERE id='$FSEITE'" >/dev/null
+pruefe "aus dem Papierkorb wird nichts zitiert" "0" \
+       "$(hole -X POST "$BASIS/api/ask" -H 'Content-Type: application/json' -d "$FRAGE" | grep -c 'GEHEIM\|Kaffeemaschine')"
+kill "$KI_PID" 2>/dev/null || true
+for name in lernen_ki_adresse lernen_ki_modell fragen_modell; do
+    curl -s -o /dev/null -b "$KEKSE" -X PUT "$BASIS/api/settings" -H 'Content-Type: application/json' -d "{\"key\":\"$name\",\"value\":\"\"}"
+done
+
 echo "== Was ohne Lizenz zu bleibt"
 # Pro and Business add-ons. Without a licence none of that can be run through
 # here; what is checked is that the routes are closed and do not answer with an

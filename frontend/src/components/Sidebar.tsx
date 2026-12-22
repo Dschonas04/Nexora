@@ -67,6 +67,8 @@ interface Props {
   ungelesen: number;
   /** Flashcards due now. */
   faellig: number;
+  /** A language model is set up, so the wiki can be asked. */
+  fragenAn: boolean;
   pages: PageMeta[];
   shared: PageMeta[];
   favorites: PageMeta[];
@@ -124,6 +126,7 @@ export default function Sidebar(props: Props) {
     onEingefuehrt,
     ungelesen,
     faellig,
+    fragenAn,
   } = props;
   const { user, logout } = useAuth();
   // One's own account. Profile, password, second factor and one's own devices
@@ -1294,6 +1297,17 @@ export default function Sidebar(props: Props) {
                 below -- a line above, one row each with a small symbol, no
                 heading to collapse: three entries need no folding. */}
             <div className="sidebar-section leiste-gruppe">
+              {fragenAn && !lokalModus() && (
+                <button
+                  type="button"
+                  className={"tree-row leiste-eintrag" + (currentPath === "/fragen" ? " active" : "")}
+                  aria-current={currentPath === "/fragen" ? "page" : undefined}
+                  onClick={() => onNavigate("/fragen")}
+                >
+                  <span className="leiste-symbol" aria-hidden="true"><Sprechblase /></span>
+                  <span className="tree-label">Ask the wiki</span>
+                </button>
+              )}
               {/* Tags as a row of their own above the inbox, like the other
                   places one goes to. The overview on the right manages them. */}
               <button
@@ -1343,6 +1357,17 @@ export default function Sidebar(props: Props) {
                 <span className="leiste-symbol" aria-hidden="true"><Netz /></span>
                 <span className="tree-label">Graph</span>
               </button>
+              {!lokalModus() && (
+                <button
+                  type="button"
+                  className={"tree-row leiste-eintrag" + (currentPath === "/pflege" ? " active" : "")}
+                  aria-current={currentPath === "/pflege" ? "page" : undefined}
+                  onClick={() => onNavigate("/pflege")}
+                >
+                  <span className="leiste-symbol" aria-hidden="true"><Pflaster /></span>
+                  <span className="tree-label">Wiki care</span>
+                </button>
+              )}
               <button
                 type="button"
                 className={"tree-row leiste-eintrag" + (currentPath === "/trash" ? " active" : "")}
@@ -1522,6 +1547,21 @@ function Karteikarten() {
       <rect x="2" y="5" width="10" height="8" rx="1" />
       <path d="M4.5 5V3.5a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1V10a1 1 0 0 1-1 1h-1" />
       <path d="M4.5 8.5h5M4.5 10.5h3" />
+    </svg>
+  );
+}
+function Sprechblase() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M2.5 3.5h11v7.5H8L5 13.5V11H2.5z" />
+      <path d="M6.6 6a1.4 1.4 0 1 1 1.9 1.3c-.4.2-.5.4-.5.8M8 9.4v.1" />
+    </svg>
+  );
+}
+function Pflaster() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M6.5 9.5 9.5 6.5M7.5 4.5l1.3-1.3a2.7 2.7 0 0 1 3.9 3.9l-1.3 1.3M8.5 11.5l-1.3 1.3a2.7 2.7 0 0 1-3.9-3.9l1.3-1.3" />
     </svg>
   );
 }

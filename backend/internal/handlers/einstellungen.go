@@ -153,24 +153,30 @@ var bekannt = map[string]struct {
 		Titel:      "Gruppe für Administratoren",
 		Erklaerung: "Wer diese Gruppe im Token führt, wird Administrator, sofern das Konto über SSO angelegt wurde. Leer: niemand wird über SSO Administrator.",
 	},
-	// Learning mode: a language model that writes flashcards from a page. Any
-	// server with the OpenAI chat interface; empty address = cards only by
-	// the rules, which need nothing.
+	// A language model answers questions about the wiki and writes flashcards.
+	// Any server with the OpenAI interface; without an address there are cards
+	// by the rules only, and no questions.
 	"lernen_ki_adresse": {
 		Art:        "text",
-		Titel:      "Sprachmodell für Lernkarten: Adresse",
-		Erklaerung: "Basisadresse einer OpenAI-kompatiblen Schnittstelle, etwa http://ollama:11434/v1 oder https://llm.example.org/v1. Leer: Lernkarten entstehen nur aus Überschriften, Begriffen und Tabellen.",
-		Warnung:    "Der Text der Seite geht an diese Adresse, wenn jemand Karten mit dem Sprachmodell erzeugt.",
+		Titel:      "Sprachmodell: Adresse",
+		Erklaerung: "Basisadresse einer OpenAI-kompatiblen Schnittstelle, etwa http://ollama:11434/v1 oder https://llm.example.org/v1. Damit gibt es „Fragen ans Wiki“ und Lernkarten vom Sprachmodell. Leer: beides aus.",
+		Warnung:    "Text aus den Seiten geht an diese Adresse: passende Abschnitte bei einer Frage, die ganze Seite bei Lernkarten, alle Seiten für die Suche nach Bedeutung.",
 	},
 	"lernen_ki_modell": {
 		Art:        "text",
-		Titel:      "Sprachmodell für Lernkarten: Modell",
+		Titel:      "Sprachmodell: Modell",
 		Erklaerung: "Name des Modells, wie der Server ihn erwartet, etwa llama3.1:8b oder gemma-3-12b-it.",
 	},
 	"lernen_ki_schluessel": {
 		Art:        "geheim",
-		Titel:      "Sprachmodell für Lernkarten: Schlüssel",
+		Titel:      "Sprachmodell: Schlüssel",
 		Erklaerung: "Wird als Bearer-Token mitgeschickt. Leer für lokale Server ohne Anmeldung. Wird nie angezeigt, nur ersetzt.",
+	},
+	"fragen_modell": {
+		Art:        "text",
+		Titel:      "Suche nach Bedeutung: Modell",
+		Erklaerung: "Name eines Embedding-Modells auf demselben Server, etwa embeddinggemma. Damit finden Fragen auch Seiten, die andere Wörter benutzen. Leer: Fragen suchen nur nach Wörtern.",
+		Warnung:    "Nach einem Wechsel werden alle Seiten neu berechnet. Bis dahin finden Fragen weniger.",
 	},
 	"seitenbreite": {
 		Art:        "auswahl",

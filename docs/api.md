@@ -177,6 +177,10 @@ already does it.
 | `DELETE` | `/pages/{id}/links/{targetId}` | |
 | `GET` | `/pages/{id}/backlinks` | Pages pointing here, whether through `[[wiki links]]`, `@` mentions or manual links |
 | `GET` | `/graph` | Nodes and edges of the whole workspace |
+| `GET` | `/care` | `{broken, unlinked, old, empty, sameTitle, pages, days}`. `?days=` sets when a page counts as old (180) |
+| `POST` | `/care/link` | `{pageId, from, to}`. Points every `[[from]]` of the page at another title. 409 while somebody edits the page |
+| `GET` | `/ask` | `{available, byMeaning, pages, ready}` |
+| `POST` | `/ask` | `{question, space?, history?: [{question, answer}]}`. Answers with one JSON object per line (`application/x-ndjson`): `sources`, then `text` pieces, then `done` or `error`. 409 without a language model |
 
 ---
 

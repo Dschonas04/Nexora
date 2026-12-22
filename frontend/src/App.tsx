@@ -16,6 +16,8 @@ const TITEL: [RegExp, string][] = [
   [/^\/login$/, "Sign in"],
   [/^\/register$/, "Create account"],
   [/^\/graph$/, "Graph"],
+  [/^\/fragen$/, "Ask the wiki"],
+  [/^\/pflege$/, "Wiki care"],
   [/^\/trash$/, "Trash"],
   [/^\/postfach$/, "Inbox"],
   [/^\/lernen$/, "Learn"],

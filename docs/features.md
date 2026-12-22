@@ -83,6 +83,16 @@ Everything Nexora does, grouped the way the interface groups it. The short versi
   card answered wrong comes back in the same round. The sidebar shows how many
   are due. Cards of a page in the trash or of a page one can no longer read are
   left out
+- **Ask the wiki**: with an OpenAI-compatible server entered under
+  Administration, Content, the sidebar offers a page for questions. Every page
+  is cut into passages at its headings; for a question the closest ones by
+  meaning (needs an embedding model) and by words go to the language model,
+  which answers from them and names its sources. Rights are checked before
+  anything is looked up, by the same rule as the search
+- **Wiki care**: broken `[[links]]` with a suggested target and a repair for all
+  of them at once, pages without a connection, empty pages, equal titles, and
+  pages untouched for 3, 6 or 12 months. Links inside code are examples and do
+  not count
 - **API keys and webhooks**: personal `Bearer` keys (read-only or read-write)
   for scripts, and signed webhooks on page and comment events, for n8n and
   friends

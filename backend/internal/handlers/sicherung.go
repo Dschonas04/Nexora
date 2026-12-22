@@ -299,6 +299,8 @@ func (s *Server) pgDump(ctx context.Context, ziel io.Writer) error {
 		// Clean before restore so the same dump can be applied into a
 		// database that already contains objects.
 		"--clean", "--if-exists",
+		// Passages and vectors are derived from the pages and computed anew.
+		"--exclude-table-data=seiten_abschnitte", "--exclude-table-data=seiten_abschnitte_stand",
 		s.DatenbankURL)
 	// The password sits in the URL and has no business in any error message;
 	// that is why stderr is collected and not passed on.
