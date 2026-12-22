@@ -186,6 +186,19 @@ var bekannt = map[string]struct {
 	},
 }
 
+// reihenfolge is the order the administration shows the settings in. What is
+// missing here cannot be set in the browser, see TestJedeEinstellungIstSichtbar.
+var reihenfolge = []string{
+	"registration_open", "allowed_domains",
+	"zweitfaktor_pflicht", "zweitfaktor_aussteller",
+	"max_attachment_mb", "session_hours", "trash_days", "search_dictionary",
+	"echtzeit",
+	"seitenbreite",
+	"lernen_ki_adresse", "lernen_ki_modell", "fragen_modell", "lernen_ki_schluessel",
+	"public_url", "oidc_enabled", "oidc_issuer", "oidc_client_id", "oidc_secret",
+	"oidc_button_text", "oidc_admin_group",
+}
+
 // umgebungsname maps a setting to the environment variable that overrides it at
 // start. Only the keys that config.go actually reads are in here, naming one
 // that is never read would send someone hunting for an effect that cannot
@@ -455,15 +468,6 @@ func (s *Server) ListEinstellungen(w http.ResponseWriter, r *http.Request) {
 
 	// A fixed order: a map iterates at random, and a page whose fields swap
 	// places on every load is unusable.
-	reihenfolge := []string{
-		"registration_open", "allowed_domains",
-		"zweitfaktor_pflicht", "zweitfaktor_aussteller",
-		"max_attachment_mb", "session_hours", "trash_days", "search_dictionary",
-		"echtzeit",
-		"seitenbreite",
-		"public_url", "oidc_enabled", "oidc_issuer", "oidc_client_id", "oidc_secret",
-		"oidc_button_text", "oidc_admin_group",
-	}
 
 	liste := make([]Einstellung, 0, len(reihenfolge))
 	for _, k := range reihenfolge {

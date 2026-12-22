@@ -24,6 +24,7 @@ same tags: `ghcr.io/dschonas04/nexora-{backend,frontend}` and, since 2.0.1,
 ### Fixed
 
 - Flashcards by the language model failed after 30 seconds, the general time limit for requests, although three minutes were meant. A model that has to load first now gets them.
+- The fields for the language model were missing under Administration, Content; they could only be set in the database.
 
 ## [3.8.1]: 2026-12-22
 

@@ -76,3 +76,20 @@ func TestVektor(t *testing.T) {
 		t.Fatal("andere Länge")
 	}
 }
+
+// The fields for the language model were missing in the list for three releases:
+// known to the server, but nowhere to be seen.
+func TestJedeEinstellungIstSichtbar(t *testing.T) {
+	// These have a place of their own in the administration.
+	eigen := []string{"sicherung_token", "lizenz", "metriken_token", "design_akzent", "design_grundton", "breite_umgestellt"}
+	for k := range bekannt {
+		if !slices.Contains(reihenfolge, k) && !slices.Contains(eigen, k) {
+			t.Errorf("%s fehlt in der Reihenfolge", k)
+		}
+	}
+	for _, k := range reihenfolge {
+		if _, da := bekannt[k]; !da {
+			t.Errorf("%s ist keine Einstellung", k)
+		}
+	}
+}

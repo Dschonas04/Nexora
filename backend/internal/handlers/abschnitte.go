@@ -244,10 +244,10 @@ const aktuellSQL = `EXISTS (SELECT 1 FROM seiten_abschnitte_stand st
 func (s *Server) abschnitteNachziehen(ctx context.Context, anzahl int) (int, error) {
 	modell := wert("fragen_modell")
 	type seite struct {
-		ID      string
-		Titel   string
-		Inhalt  []byte
-		Stand   time.Time
+		ID     string
+		Titel  string
+		Inhalt []byte
+		Stand  time.Time
 	}
 	rows, _ := s.Pool.Query(ctx, `SELECT p.id::text, p.title, p.content, p.updated_at FROM pages p
 		WHERE p.deleted_at IS NULL AND p.updated_at < now() - interval '1 minute' AND NOT `+aktuellSQL+`
