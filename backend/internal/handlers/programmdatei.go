@@ -22,7 +22,7 @@ import (
 // for example when importing from an archive.
 var errProgrammdatei = errors.New(programmMeldung)
 
-// elfMagic appears at the start of every executable on Linux: 0x7F followed by
+// elfMagie appears at the start of every executable on Linux: 0x7F followed by
 // "ELF". The same four bytes are present in shared libraries (.so) and
 // kernel modules, and that is intentional, both are executed in the same
 // manner.
