@@ -92,7 +92,9 @@ export async function diagrammZeichnen(code: string): Promise<{ svg?: string; fe
     } finally {
       ablage.remove();
     }
-    e = { svg };
+    // Mermaid writes line breaks in labels as HTML ("<br>"). An SVG inside
+    // <img> is read as XML, where the open tag makes the whole picture fail.
+    e = { svg: svg.replace(/<br\s*>/gi, "<br/>") };
   } catch (f) {
     // The whole message; the picture under the block shows only its first
     // line, the dialog shows the part with the pointer to the spot.

@@ -13,6 +13,10 @@ same tags: `ghcr.io/dschonas04/nexora-{backend,frontend}` and, since 2.0.1,
 
 ## [Unreleased]
 
+### Fixed
+
+- Diagrams with a line break in a label (`<br/>`) showed a broken picture instead of the drawing.
+
 ## [3.10.0]: 2026-12-22
 
 ### Changed
