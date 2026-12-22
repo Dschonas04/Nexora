@@ -116,6 +116,17 @@ func (s *Server) darfSpaceVerwalten(ctx context.Context, uid, spaceID string) bo
 	return err == nil && erlaubt
 }
 
+// eigeneSeiteSQL returns the SQL condition for pages (alias p) that belong to
+// an account or are shared with it directly; an admin sees all of them. The
+// arguments are the placeholders of the account and of the admin switch.
+//
+// Pages reachable only through a space are left out on purpose: links, backlinks
+// and the graph show one's own network, not the whole instance.
+func eigeneSeiteSQL(nutzer, admin string) string {
+	return `(` + admin + `::boolean OR p.owner_id = ` + nutzer + `
+	         OR p.id IN (SELECT page_id FROM page_shares WHERE user_id = ` + nutzer + `))`
+}
+
 // spaceZugriffSQL returns the SQL condition under which an account has access
 // to the space of a page. Two ways lead in:
 //

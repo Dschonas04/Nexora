@@ -90,7 +90,7 @@ token from a forged one.
 
 func ParseToken(secret []byte, tokenStr string) (string, string, error) {
 	claims := &Claims{}
-	tok, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (interface{}, error) {
+	tok, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (any, error) {
 		// Pin the algorithm. Without this check a token could claim "none" or
 		// swap in RS256 and have the public key treated as the HMAC secret.
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {

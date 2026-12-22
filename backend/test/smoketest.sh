@@ -955,12 +955,19 @@ pruefe "ein zu kurzes neues auch" "400" \
 pruefe "dasselbe noch einmal ist kein Wechsel" "400" \
        "$(code -X POST "$BASIS/api/auth/password" -H 'Content-Type: application/json' \
           -d '{"old":"smoketest-password","new":"smoketest-password"}')"
+# A second device, signed in before the change.
+curl -s -o /dev/null -c "$ARBEIT/zweites.txt" -X POST "$BASIS/api/auth/login" \
+     -H 'Content-Type: application/json' \
+     -d '{"login":"smoke@test.invalid","password":"smoketest-password"}'
+zweites() { curl -s -o /dev/null -w '%{http_code}' -b "$ARBEIT/zweites.txt" "$BASIS/api/auth/me"; }
+pruefe "das zweite Gerät ist angemeldet" "200" "$(zweites)"
 pruefe "der Wechsel geht durch" "True" \
        "$(hole -X POST "$BASIS/api/auth/password" -H 'Content-Type: application/json' \
           -d '{"old":"smoketest-password","new":"second-password"}' | feld "['ok']")"
 # One's own device stays signed in, everything else falls. Without this line the
 # change would be a sign-out.
 pruefe "dieses Gerät bleibt angemeldet" "200" "$(code "$BASIS/api/auth/me")"
+pruefe "das zweite Gerät ist abgemeldet" "401" "$(zweites)"
 pruefe "das alte Passwort öffnet nicht mehr" "401" \
        "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASIS/api/auth/login" \
           -H 'Content-Type: application/json' \

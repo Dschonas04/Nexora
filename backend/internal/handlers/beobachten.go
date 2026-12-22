@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -67,25 +68,18 @@ func (s *Server) beobachterBenachrichtigen(pageID, akteurID string) {
 		defer beobachterReihe.Unlock()
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		rows, err := s.Pool.Query(ctx,
+		rows, _ := s.Pool.Query(ctx,
 			`SELECT b.user_id::text FROM beobachter b
 			 WHERE b.page_id = $1 AND b.user_id <> $2
 			   AND NOT EXISTS (SELECT 1 FROM postfach p
 			                    WHERE p.empfaenger_id = b.user_id AND p.page_id = b.page_id
 			                      AND p.art = $3 AND p.gelesen_am IS NULL)`,
 			pageID, akteurID, PostAenderung)
+		empfaenger, err := pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
 			log.Printf("Beobachter (%s): %v", pageID, err)
 			return
 		}
-		var empfaenger []string
-		for rows.Next() {
-			var id string
-			if rows.Scan(&id) == nil {
-				empfaenger = append(empfaenger, id)
-			}
-		}
-		rows.Close()
 		if len(empfaenger) == 0 {
 			return
 		}

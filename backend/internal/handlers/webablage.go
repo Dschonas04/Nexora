@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/lizenz"
 	"nexora/internal/middleware"
@@ -108,21 +109,17 @@ func (s *Server) webSpace(r *http.Request) (id, name string, ok bool) {
 
 // webSeiten lists the pages of a published space in the order of the sidebar.
 func (s *Server) webSeiten(r *http.Request, spaceID string) ([]webSeiteKurz, error) {
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT p.id::text, p.parent_id::text, p.title, p.icon
 		   FROM pages p JOIN spaces sp ON sp.id = p.space_id
 		  WHERE p.space_id = $1 AND p.deleted_at IS NULL AND `+webBerechtigt()+`
 		  ORDER BY p.sort_order, p.created_at`, spaceID)
+	liste, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (p webSeiteKurz, err error) {
+		err = z.Scan(&p.ID, &p.ParentID, &p.Title, &p.Icon)
+		return p, err
+	})
 	if err != nil {
 		return nil, err
-	}
-	defer rows.Close()
-	liste := []webSeiteKurz{}
-	for rows.Next() {
-		var p webSeiteKurz
-		if err := rows.Scan(&p.ID, &p.ParentID, &p.Title, &p.Icon); err == nil {
-			liste = append(liste, p)
-		}
 	}
 	// A parent outside the space (or in the trash) is not published: the page
 	// then stands at the top instead of hanging from something invisible.

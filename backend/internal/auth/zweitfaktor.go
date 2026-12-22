@@ -251,7 +251,7 @@ func ZweitTicket(secret []byte, userID string) (string, error) {
 // ZweitTicketLesen returns the account the ticket was issued for.
 func ZweitTicketLesen(secret []byte, ticket string) (string, error) {
 	claims := &Claims{}
-	tok, err := jwt.ParseWithClaims(ticket, claims, func(t *jwt.Token) (interface{}, error) {
+	tok, err := jwt.ParseWithClaims(ticket, claims, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")
 		}

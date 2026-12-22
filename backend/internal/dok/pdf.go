@@ -527,13 +527,8 @@ func (s *setzer) tabelleSetzen(zeilen [][]string, x, breite float64) {
 			if i < len(z) {
 				inhalt = z[i]
 			}
-			umbrochen[i] = [][]wort{}
-			for _, zz := range umbrechen([]wort{{inhalt, schrift, 9.5, false, false, false, "", ""}}, spaltenBreite-8) {
-				umbrochen[i] = append(umbrochen[i], zz)
-			}
-			if len(umbrochen[i]) > hoch {
-				hoch = len(umbrochen[i])
-			}
+			umbrochen[i] = umbrechen([]wort{{inhalt, schrift, 9.5, false, false, false, "", ""}}, spaltenBreite-8)
+			hoch = max(hoch, len(umbrochen[i]))
 		}
 		zellHoehe := float64(hoch) * 12.5
 		s.platzPruefen(zellHoehe + 4)

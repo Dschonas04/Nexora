@@ -17,6 +17,8 @@ import (
 	"log"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"nexora/internal/models"
 )
 
@@ -83,23 +85,15 @@ func (s *Server) PapierkorbAufraeumen(ctx context.Context, tage int) (int64, err
 	// The attachments of the whole subtree, not just of the top page: the delete
 	// cascades downwards, and the files of the subpages would otherwise be the
 	// ones left behind.
-	var schluessel []string
-	rows, err := s.Pool.Query(ctx, `
+	rows, _ := s.Pool.Query(ctx, `
 		WITH RECURSIVE faellig AS (
 			SELECT id FROM pages WHERE `+bedingung+`
 			UNION ALL
 			SELECT p.id FROM pages p JOIN faellig f ON p.parent_id = f.id
 		)
 		SELECT a.id::text FROM attachments a JOIN faellig f ON f.id = a.page_id`, args...)
-	if err == nil {
-		for rows.Next() {
-			var k string
-			if rows.Scan(&k) == nil {
-				schluessel = append(schluessel, k)
-			}
-		}
-		rows.Close()
-	} else {
+	schluessel, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
 		// The delete goes ahead even without the list. Leaving a page in the
 		// trash because its attachments cannot be enumerated would let the
 		// deadline fail at its weakest point.

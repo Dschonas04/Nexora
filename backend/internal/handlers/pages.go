@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/lizenz"
 	"nexora/internal/middleware"
@@ -26,28 +27,20 @@ func (s *Server) ListPages(w http.ResponseWriter, r *http.Request) {
 	// Without the second part one could open a page by address but find it
 	// nowhere; a right one only knows about when somebody sends the link is
 	// practically no right at all.
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at,
 		        (p.owner_id <> $1) AS fremd
 		 FROM pages p
 		 WHERE p.deleted_at IS NULL
 		   AND (p.owner_id = $1 OR `+spaceZugriffSQL("p.space_id", "$1", "$2")+`)
 		 ORDER BY p.sort_order, p.created_at`, uid, lizenz.Frei(lizenz.Gruppen))
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (p models.PageMeta, err error) {
+		err = z.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt, &p.Shared)
+		return p, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	// A row that fails to scan is skipped rather than failing the whole request,
-	// so one damaged page cannot make the sidebar unusable.
-	list := []models.PageMeta{}
-	for rows.Next() {
-		var p models.PageMeta
-		if err := rows.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon,
-			&p.UpdatedAt, &p.Shared); err == nil {
-			list = append(list, p)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -55,24 +48,18 @@ func (s *Server) ListPages(w http.ResponseWriter, r *http.Request) {
 // ListSharedPages returns pages other users have shared with me.
 func (s *Server) ListSharedPages(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.UserID(r)
-	rows, err := s.Pool.Query(r.Context(),
-		`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at
+	rows, _ := s.Pool.Query(r.Context(),
+		`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at, true
 		 FROM pages p JOIN page_shares ps ON ps.page_id = p.id
 		 WHERE ps.user_id = $1 AND p.deleted_at IS NULL
 		 ORDER BY p.updated_at DESC`, uid)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (p models.PageMeta, err error) {
+		err = z.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt, &p.Shared)
+		return p, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []models.PageMeta{}
-	for rows.Next() {
-		var p models.PageMeta
-		if err := rows.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt); err == nil {
-			p.Shared = true
-			list = append(list, p)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -207,7 +194,7 @@ func (s *Server) UpdatePage(w http.ResponseWriter, r *http.Request) {
 				 WHERE p.objekt_id = $1 AND p.aktion = $2
 				 ORDER BY p.zeitpunkt DESC LIMIT 1`, id, AktSeiteGeaendert).Scan(&wer)
 
-			writeJSON(w, http.StatusConflict, map[string]interface{}{
+			writeJSON(w, http.StatusConflict, map[string]any{
 				"error":    "Die Seite wurde inzwischen geändert.",
 				"conflict": true,
 				"state":    cur.UpdatedAt,
@@ -311,32 +298,26 @@ func (s *Server) DeletePage(w http.ResponseWriter, r *http.Request) {
 // ListTrash returns the user's soft-deleted pages.
 func (s *Server) ListTrash(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.UserID(r)
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT id, parent_id, space_id, title, icon, deleted_at FROM pages
 		 WHERE owner_id=$1 AND deleted_at IS NOT NULL ORDER BY deleted_at DESC`, uid)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "query failed")
-		return
-	}
-	defer rows.Close()
-
 	// The deadline is read once and computed for all rows: it applies to the
 	// whole instance, and one call per row would mean fetching the same number
 	// fifty times.
 	tage := PapierkorbTage()
-
-	list := []models.PapierkorbSeite{}
-	for rows.Next() {
-		var p models.PapierkorbSeite
-		if err := rows.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt); err == nil {
-			// UpdatedAt carries the deletion date here; the column is named that way
-			// because the sidebar reads the same shape.
-			if tage > 0 {
-				verfaellt := p.UpdatedAt.AddDate(0, 0, tage)
-				p.VerfaelltAm = &verfaellt
-			}
-			list = append(list, p)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (p models.PapierkorbSeite, err error) {
+		// UpdatedAt carries the deletion date here; the column is named that way
+		// because the sidebar reads the same shape.
+		err = z.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt)
+		if tage > 0 {
+			verfaellt := p.UpdatedAt.AddDate(0, 0, tage)
+			p.VerfaelltAm = &verfaellt
 		}
+		return p, err
+	})
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "query failed")
+		return
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -446,7 +427,7 @@ func (s *Server) SharePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktOeffentlichAn, "seite", chi.URLParam(r, "id"), "", nil)
-	writeJSON(w, http.StatusOK, map[string]interface{}{"isPublic": true, "publicToken": token})
+	writeJSON(w, http.StatusOK, map[string]any{"isPublic": true, "publicToken": token})
 }
 
 // UnsharePage withdraws the public link and drops the token, so a new

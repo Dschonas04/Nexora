@@ -24,7 +24,7 @@ func (s *Server) PulsAnsicht(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	antwort := map[string]interface{}{}
+	antwort := map[string]any{}
 
 	if s.Puls != nil {
 		antwort["requests"] = s.Puls.Lies()
@@ -48,7 +48,7 @@ func (s *Server) PulsAnsicht(w http.ResponseWriter, r *http.Request) {
 		mittelWarteMS = float64(st.AcquireDuration().Microseconds()) /
 			float64(st.AcquireCount()) / 1000
 	}
-	antwort["pool"] = map[string]interface{}{
+	antwort["pool"] = map[string]any{
 		"limit":      st.MaxConns(),
 		"open":       st.TotalConns(),
 		"inUse":      st.AcquiredConns(),
@@ -61,7 +61,7 @@ func (s *Server) PulsAnsicht(w http.ResponseWriter, r *http.Request) {
 
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
-	antwort["process"] = map[string]interface{}{
+	antwort["process"] = map[string]any{
 		"goroutines": runtime.NumGoroutine(),
 		"memoryMB":   float64(m.HeapAlloc) / 1024 / 1024,
 		"systemMB":   float64(m.Sys) / 1024 / 1024,
@@ -84,7 +84,7 @@ func (s *Server) PulsAnsicht(w http.ResponseWriter, r *http.Request) {
 	_ = s.Pool.QueryRow(ctx,
 		`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()`).Scan(&verbindungen)
 
-	antwort["database"] = map[string]interface{}{
+	antwort["database"] = map[string]any{
 		"size":        groesse,
 		"hitRatio":    quote,
 		"connections": verbindungen,

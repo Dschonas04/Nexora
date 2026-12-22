@@ -171,29 +171,19 @@ func (s *Server) seiteEinsortieren(ctx context.Context, besitzer, id string,
 	// foreign page in the same space is not this user's to renumber.
 	var rows pgx.Rows
 	if eltern == nil {
-		rows, err = tx.Query(ctx,
+		rows, _ = tx.Query(ctx,
 			`SELECT id FROM pages
 			  WHERE owner_id=$1 AND deleted_at IS NULL AND parent_id IS NULL
 			    AND space_id IS NOT DISTINCT FROM $2
 			  ORDER BY sort_order, created_at`, besitzer, space)
 	} else {
-		rows, err = tx.Query(ctx,
+		rows, _ = tx.Query(ctx,
 			`SELECT id FROM pages
 			  WHERE owner_id=$1 AND deleted_at IS NULL AND parent_id=$2
 			  ORDER BY sort_order, created_at`, besitzer, *eltern)
 	}
+	geschwister, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return err
-	}
-	var geschwister []string
-	for rows.Next() {
-		var sid string
-		if err := rows.Scan(&sid); err == nil {
-			geschwister = append(geschwister, sid)
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return err
 	}
 
@@ -321,7 +311,7 @@ func (s *Server) SpacesOrdnen(w http.ResponseWriter, r *http.Request) {
 // sichtbareSpaces is the set of spaces the account may see -- the same reach as
 // ListSpaces, only as a set for checking.
 func (s *Server) sichtbareSpaces(ctx context.Context, uid string) (map[string]bool, error) {
-	rows, err := s.Pool.Query(ctx,
+	rows, _ := s.Pool.Query(ctx,
 		`SELECT sp.id FROM spaces sp
 		  WHERE sp.owner_id = $1
 		     OR sp.oeffentlich <> 'nein'
@@ -332,16 +322,8 @@ func (s *Server) sichtbareSpaces(ctx context.Context, uid string) (map[string]bo
 		                   OR sr.gruppe_id IN (SELECT gm.gruppe_id FROM gruppen_mitglieder gm
 		                                       WHERE gm.user_id = $1))))`,
 		uid, lizenz.Frei(lizenz.Gruppen))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	menge := map[string]bool{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err == nil {
-			menge[id] = true
-		}
-	}
-	return menge, rows.Err()
+	var id string
+	_, err := pgx.ForEachRow(rows, []any{&id}, func() error { menge[id] = true; return nil })
+	return menge, err
 }

@@ -26,7 +26,7 @@ func textAusInhalt(inhalt json.RawMessage) string {
 	if len(inhalt) == 0 {
 		return ""
 	}
-	var wurzel interface{}
+	var wurzel any
 	if err := json.Unmarshal(inhalt, &wurzel); err != nil {
 		return ""
 	}
@@ -48,13 +48,13 @@ func textAusInhalt(inhalt json.RawMessage) string {
 // sammle recurses through the document. Only two shapes carry words in
 // BlockNote: a "text" field on an inline piece, and the "caption"/"name" a
 // media block uses for its label. Everything else is structure.
-func sammle(v interface{}, b *strings.Builder) {
+func sammle(v any, b *strings.Builder) {
 	switch x := v.(type) {
-	case []interface{}:
+	case []any:
 		for _, e := range x {
 			sammle(e, b)
 		}
-	case map[string]interface{}:
+	case map[string]any:
 		for _, feld := range []string{"text", "caption", "name", "title", "url"} {
 			if s, ok := x[feld].(string); ok && s != "" {
 				// url is included because a link's target is often the only

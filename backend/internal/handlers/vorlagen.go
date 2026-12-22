@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -43,24 +44,20 @@ const maxVorlagen = 100
 // single click instead of a second round trip.
 func (s *Server) ListVorlagen(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.UserID(r)
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT v.id, v.titel, v.icon, v.inhalt, v.fuer_alle, v.owner_id = $1, coalesce(u.name, '')
 		 FROM vorlagen v LEFT JOIN users u ON u.id = v.owner_id
 		 WHERE v.owner_id = $1 OR v.fuer_alle
 		 ORDER BY v.fuer_alle, lower(v.titel)`, uid)
+	liste, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (v Vorlage, err error) {
+		var inhalt []byte
+		err = z.Scan(&v.ID, &v.Titel, &v.Icon, &inhalt, &v.FuerAlle, &v.Eigen, &v.Besitzer)
+		v.Inhalt = json.RawMessage(inhalt)
+		return v, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-	liste := []Vorlage{}
-	for rows.Next() {
-		var v Vorlage
-		var inhalt []byte
-		if err := rows.Scan(&v.ID, &v.Titel, &v.Icon, &inhalt, &v.FuerAlle, &v.Eigen, &v.Besitzer); err == nil {
-			v.Inhalt = json.RawMessage(inhalt)
-			liste = append(liste, v)
-		}
 	}
 	writeJSON(w, http.StatusOK, liste)
 }
@@ -121,7 +118,7 @@ func (s *Server) VorlageAnlegen(w http.ResponseWriter, r *http.Request) {
 	}
 	v.Inhalt = json.RawMessage(inhalt)
 	v.Eigen = true
-	s.spurAusRequest(r, AktVorlageAngelegt, "vorlage", v.ID, v.Titel, map[string]interface{}{"forAll": v.FuerAlle})
+	s.spurAusRequest(r, AktVorlageAngelegt, "vorlage", v.ID, v.Titel, map[string]any{"forAll": v.FuerAlle})
 	writeJSON(w, http.StatusCreated, v)
 }
 

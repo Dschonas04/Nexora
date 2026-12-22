@@ -82,7 +82,7 @@ func (s *Server) LDAPAnmeldung(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusInternalServerError, "ticket failed")
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]interface{}{"secondStep": true, "ticket": ticket})
+		writeJSON(w, http.StatusOK, map[string]any{"secondStep": true, "ticket": ticket})
 		return
 	}
 	s.issueSession(w, r, u.ID)

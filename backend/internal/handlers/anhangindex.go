@@ -9,6 +9,8 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/jackc/pgx/v5"
+
 	"nexora/internal/middleware"
 )
 
@@ -29,25 +31,20 @@ func (s *Server) AnhangIndexNachziehen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT id, filename, mime FROM attachments
 		 WHERE length(trim(inhalt_text)) = 0
 		 ORDER BY created_at DESC
 		 LIMIT 500`)
+	type anhang struct{ id, name, mime string }
+	offen, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (a anhang, err error) {
+		err = z.Scan(&a.id, &a.name, &a.mime)
+		return a, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-
-	type anhang struct{ id, name, mime string }
-	var offen []anhang
-	for rows.Next() {
-		var a anhang
-		if rows.Scan(&a.id, &a.name, &a.mime) == nil {
-			offen = append(offen, a)
-		}
-	}
-	rows.Close()
 
 	gelesen, leer := 0, 0
 	for _, a := range offen {

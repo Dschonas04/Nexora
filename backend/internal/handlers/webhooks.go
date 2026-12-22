@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -89,25 +90,21 @@ func (s *Server) ListWebhooks(w http.ResponseWriter, r *http.Request) {
 	if !s.nurAdmin(w, r) {
 		return
 	}
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT id, name, url, ereignisse, aktiv, left(geheimnis, 10), erstellt_am,
 		        zuletzt_am, zuletzt_status, zuletzt_fehler
 		 FROM webhooks ORDER BY erstellt_am`)
+	liste, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (h Webhook, err error) {
+		err = z.Scan(&h.ID, &h.Name, &h.URL, &h.Ereignisse, &h.Aktiv, &h.GeheimAnfang, &h.ErstelltAm,
+			&h.ZuletztAm, &h.ZuletztStatus, &h.ZuletztFehler)
+		h.GeheimAnfang += "…"
+		return h, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
-	liste := []Webhook{}
-	for rows.Next() {
-		var h Webhook
-		if rows.Scan(&h.ID, &h.Name, &h.URL, &h.Ereignisse, &h.Aktiv, &h.GeheimAnfang, &h.ErstelltAm,
-			&h.ZuletztAm, &h.ZuletztStatus, &h.ZuletztFehler) == nil {
-			h.GeheimAnfang += "…"
-			liste = append(liste, h)
-		}
-	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"hooks": liste, "events": alleEreignisse})
+	writeJSON(w, http.StatusOK, map[string]any{"hooks": liste, "events": alleEreignisse})
 }
 
 type webhookReq struct {
@@ -249,15 +246,15 @@ func (s *Server) WebhookTesten(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.UserID(r)
 	var name string
 	_ = s.Pool.QueryRow(r.Context(), `SELECT name FROM users WHERE id=$1`, uid).Scan(&name)
-	koerper := s.webhookKoerper(EreignisTest, map[string]interface{}{
+	koerper := s.webhookKoerper(EreignisTest, map[string]any{
 		"actor": map[string]string{"id": uid, "name": name},
 	})
 	status, fehler := s.zustellenAnHook(r.Context(), id, ziel, geheim, EreignisTest, koerper)
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": status, "error": fehler})
+	writeJSON(w, http.StatusOK, map[string]any{"status": status, "error": fehler})
 }
 
 // webhookKoerper wraps the event's own fields with what every delivery has.
-func (s *Server) webhookKoerper(ereignis string, felder map[string]interface{}) []byte {
+func (s *Server) webhookKoerper(ereignis string, felder map[string]any) []byte {
 	felder["event"] = ereignis
 	felder["timestamp"] = time.Now().UTC().Format(time.RFC3339)
 	if s.oeffentlicheURL() != "" {
@@ -309,25 +306,21 @@ func (s *Server) zustellenAnHook(ctx context.Context, id, ziel, geheim, ereignis
 // failed delivery is tried once more after a minute; after that it is noted on
 // the hook and given up -- a queue that keeps growing for a receiver that is
 // gone helps nobody.
-func (s *Server) versenden(ereignis string, felder map[string]interface{}) {
+func (s *Server) versenden(ereignis string, felder map[string]any) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		rows, err := s.Pool.Query(ctx,
+		rows, _ := s.Pool.Query(ctx,
 			`SELECT id, url, geheimnis FROM webhooks
 			 WHERE aktiv AND (cardinality(ereignisse) = 0 OR $1 = ANY(ereignisse))`, ereignis)
+		type hook struct{ id, ziel, geheim string }
+		hooks, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (h hook, err error) {
+			err = z.Scan(&h.id, &h.ziel, &h.geheim)
+			return h, err
+		})
 		if err != nil {
 			return
 		}
-		type hook struct{ id, ziel, geheim string }
-		var hooks []hook
-		for rows.Next() {
-			var h hook
-			if rows.Scan(&h.id, &h.ziel, &h.geheim) == nil {
-				hooks = append(hooks, h)
-			}
-		}
-		rows.Close()
 		if len(hooks) == 0 {
 			return
 		}
@@ -348,17 +341,17 @@ func (s *Server) versenden(ereignis string, felder map[string]interface{}) {
 }
 
 // seitenFelder describes a page and who acted, for the body of a delivery.
-func (s *Server) seitenFelder(ctx context.Context, pageID, akteurID string) map[string]interface{} {
+func (s *Server) seitenFelder(ctx context.Context, pageID, akteurID string) map[string]any {
 	var titel string
 	var space *string
 	_ = s.Pool.QueryRow(ctx, `SELECT title, space_id::text FROM pages WHERE id=$1`, pageID).Scan(&titel, &space)
 	var name string
 	_ = s.Pool.QueryRow(ctx, `SELECT name FROM users WHERE id=$1`, akteurID).Scan(&name)
-	seite := map[string]interface{}{"id": pageID, "title": titel, "spaceId": space}
+	seite := map[string]any{"id": pageID, "title": titel, "spaceId": space}
 	if s.oeffentlicheURL() != "" {
 		seite["url"] = strings.TrimRight(s.oeffentlicheURL(), "/") + "/page/" + pageID
 	}
-	return map[string]interface{}{
+	return map[string]any{
 		"page":  seite,
 		"actor": map[string]string{"id": akteurID, "name": name},
 	}

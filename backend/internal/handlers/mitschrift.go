@@ -22,8 +22,10 @@ package handlers
 
 import (
 	"errors"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -170,7 +172,7 @@ func (s *Server) Mitschreibende(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "page not found")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"count":    ImRaum(id),
 		"possible": s.echtzeitAn(),
 	})
@@ -217,8 +219,6 @@ func (s *Server) MitschriftZustand(w http.ResponseWriter, r *http.Request) {
 	// Fetch names and titles in a single batch rather than in a loop: the
 	// number of open rooms is small and we want to keep the number of
 	// queries small as well.
-	namen := map[string]string{}
-	titel := map[string]string{}
 	alleKonten := map[string]bool{}
 	seiten := make([]string, 0, len(offen))
 	for seite, konten := range offen {
@@ -227,34 +227,10 @@ func (s *Server) MitschriftZustand(w http.ResponseWriter, r *http.Request) {
 			alleKonten[k] = true
 		}
 	}
-	if len(seiten) > 0 {
-		if rows, err := s.Pool.Query(r.Context(),
-			`SELECT id::text, title FROM pages WHERE id = ANY($1)`, seiten); err == nil {
-			for rows.Next() {
-				var id, t string
-				if err := rows.Scan(&id, &t); err == nil {
-					titel[id] = t
-				}
-			}
-			rows.Close()
-		}
-		liste := make([]string, 0, len(alleKonten))
-		for k := range alleKonten {
-			liste = append(liste, k)
-		}
-		if rows, err := s.Pool.Query(r.Context(),
-			`SELECT id::text, name FROM users WHERE id = ANY($1)`, liste); err == nil {
-			for rows.Next() {
-				var id, n string
-				if err := rows.Scan(&id, &n); err == nil {
-					namen[id] = n
-				}
-			}
-			rows.Close()
-		}
-	}
+	titel := s.namen(r.Context(), `SELECT id::text, title FROM pages WHERE id = ANY($1)`, seiten)
+	namen := s.namen(r.Context(), `SELECT id::text, name FROM users WHERE id = ANY($1)`, slices.Collect(maps.Keys(alleKonten)))
 
-	art := make([]map[string]interface{}, 0, len(offen))
+	art := make([]map[string]any, 0, len(offen))
 	for seite, konten := range offen {
 		wer := make([]string, 0, len(konten))
 		for _, k := range konten {
@@ -267,7 +243,7 @@ func (s *Server) MitschriftZustand(w http.ResponseWriter, r *http.Request) {
 		if t == "" {
 			t = "Ohne Titel"
 		}
-		art = append(art, map[string]interface{}{
+		art = append(art, map[string]any{
 			"page":  seite,
 			"title": t,
 			"count": len(konten),
@@ -278,7 +254,7 @@ func (s *Server) MitschriftZustand(w http.ResponseWriter, r *http.Request) {
 		return art[i]["title"].(string) < art[j]["title"].(string)
 	})
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"enabled":  s.echtzeitAn(),
 		"licensed": lizenz.Frei(lizenz.Echtzeit),
 		"limit":    hoechstensImRaum,

@@ -89,7 +89,7 @@ func (s *Server) CreateUser(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "could not create user")
 		return
 	}
-	s.spurAusRequest(r, AktKontoAngelegt, "konto", u.ID, u.Email, map[string]interface{}{"rolle": u.Role})
+	s.spurAusRequest(r, AktKontoAngelegt, "konto", u.ID, u.Email, map[string]any{"rolle": u.Role})
 	writeJSON(w, http.StatusCreated, u)
 }
 

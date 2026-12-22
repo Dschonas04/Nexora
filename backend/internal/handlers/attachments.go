@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/lizenz"
 	"nexora/internal/middleware"
@@ -34,21 +35,16 @@ func (s *Server) ListAttachments(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "page not found")
 		return
 	}
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT id, page_id, filename, mime, size, created_at FROM attachments
 		 WHERE page_id=$1 ORDER BY created_at DESC`, id)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (a models.Attachment, err error) {
+		err = z.Scan(&a.ID, &a.PageID, &a.Filename, &a.Mime, &a.Size, &a.CreatedAt)
+		return a, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []models.Attachment{}
-	for rows.Next() {
-		var a models.Attachment
-		if err := rows.Scan(&a.ID, &a.PageID, &a.Filename, &a.Mime, &a.Size, &a.CreatedAt); err == nil {
-			list = append(list, a)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }

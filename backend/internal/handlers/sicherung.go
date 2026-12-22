@@ -38,6 +38,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"nexora/internal/middleware"
 	"nexora/internal/models"
 )
@@ -106,7 +108,7 @@ else
 fi
 `, wort, ziel)
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"tokenSet":        token != "",
 		"token":           token,
 		"script":          befehl,
@@ -138,7 +140,7 @@ func (s *Server) SicherungTokenNeu(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktEinstellung, "einstellung", "sicherung_token", "Sicherung",
-		map[string]interface{}{"aktion": "Losungswort erzeugt"})
+		map[string]any{"aktion": "Losungswort erzeugt"})
 	s.SicherungUmfang(w, r)
 }
 
@@ -154,7 +156,7 @@ func (s *Server) SicherungTokenWeg(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktEinstellung, "einstellung", "sicherung_token", "Sicherung",
-		map[string]interface{}{"aktion": "Losungswort entfernt"})
+		map[string]any{"aktion": "Losungswort entfernt"})
 	s.SicherungUmfang(w, r)
 }
 
@@ -274,7 +276,7 @@ func (s *Server) Sicherung(w http.ResponseWriter, r *http.Request) {
 		})
 	} else {
 		s.spurAusRequest(r, AktSicherung, "system", "", "Sicherung",
-			map[string]interface{}{"anhaenge": anzahl, "uebersprungen": uebersprungen, "weg": "panel"})
+			map[string]any{"anhaenge": anzahl, "uebersprungen": uebersprungen, "weg": "panel"})
 	}
 }
 
@@ -321,20 +323,16 @@ func letzteZeile(s string) string {
 // the purpose of a backup: to rescue what exists rather than fail on what is
 // already missing. The count is recorded in the final marker.
 func (s *Server) anhaengeSichern(ctx context.Context, archiv *zip.Writer, wurzel string) (int, int, error) {
-	rows, err := s.Pool.Query(ctx,
+	rows, _ := s.Pool.Query(ctx,
 		`SELECT id::text, filename FROM attachments ORDER BY created_at`)
+	type anhang struct{ id, name string }
+	liste, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (a anhang, err error) {
+		err = z.Scan(&a.id, &a.name)
+		return a, err
+	})
 	if err != nil {
 		return 0, 0, err
 	}
-	type anhang struct{ id, name string }
-	liste := []anhang{}
-	for rows.Next() {
-		var a anhang
-		if rows.Scan(&a.id, &a.name) == nil {
-			liste = append(liste, a)
-		}
-	}
-	rows.Close()
 
 	anzahl, uebersprungen := 0, 0
 	for _, a := range liste {

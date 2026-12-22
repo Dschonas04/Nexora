@@ -3,7 +3,9 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -48,72 +50,52 @@ func (s *Server) Backlinks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var rows pgx.Rows
-	var err error
-	if s.isAdmin(r.Context(), uid) {
-		rows, err = s.Pool.Query(r.Context(),
-			`SELECT id, parent_id, space_id, title, icon, updated_at, content::text
-			 FROM pages WHERE deleted_at IS NULL AND id <> $1`, id)
-	} else {
-		rows, err = s.Pool.Query(r.Context(),
-			`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at, p.content::text
-			 FROM pages p WHERE p.deleted_at IS NULL AND p.id <> $1 AND (
-			   p.owner_id=$2 OR p.id IN (SELECT page_id FROM page_shares WHERE user_id=$2)
-			 )`, id, uid)
+	admin := s.isAdmin(r.Context(), uid)
+	type kandidat struct {
+		seite    models.PageMeta
+		verweist bool
 	}
+	rows, _ := s.Pool.Query(r.Context(),
+		`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at, p.content::text
+		 FROM pages p WHERE p.deleted_at IS NULL AND p.id <> $1 AND `+eigeneSeiteSQL("$2", "$3"), id, uid, admin)
+	kandidaten, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (k kandidat, err error) {
+		var inhalt string
+		p := &k.seite
+		err = z.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt, &inhalt)
+		k.verweist = slices.Contains(wikiLinks(inhalt), target)
+		return k, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
 
 	list := []models.PageMeta{}
 	seen := map[string]bool{}
-	for rows.Next() {
-		var p models.PageMeta
-		var content string
-		if err := rows.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt, &content); err != nil {
-			continue
-		}
-		for _, l := range wikiLinks(content) {
-			if l == target {
-				list = append(list, p)
-				seen[p.ID] = true
-				break
-			}
+	for _, k := range kandidaten {
+		if k.verweist {
+			list = append(list, k.seite)
+			seen[k.seite.ID] = true
 		}
 	}
 
 	// Explicit links pointing here. A page that both mentions this one in its
 	// text and links to it explicitly must appear once, hence the seen map.
 	//
-	// A query error is swallowed rather than failing the request: the wiki-link
-	// results above are already worth showing.
-	var mrows pgx.Rows
-	if s.isAdmin(r.Context(), uid) {
-		mrows, err = s.Pool.Query(r.Context(),
-			`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at
-			 FROM page_links pl JOIN pages p ON p.id = pl.source_id
-			 WHERE pl.target_id=$1 AND p.deleted_at IS NULL`, id)
-	} else {
-		mrows, err = s.Pool.Query(r.Context(),
-			`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at
-			 FROM page_links pl JOIN pages p ON p.id = pl.source_id
-			 WHERE pl.target_id=$1 AND p.deleted_at IS NULL AND (
-			   p.owner_id=$2 OR p.id IN (SELECT page_id FROM page_shares WHERE user_id=$2)
-			 )`, id, uid)
+	// An error is logged rather than failing the request: the wiki-link results
+	// above are already worth showing.
+	rows, _ = s.Pool.Query(r.Context(),
+		`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at
+		 FROM page_links pl JOIN pages p ON p.id = pl.source_id
+		 WHERE pl.target_id=$1 AND p.deleted_at IS NULL AND `+eigeneSeiteSQL("$2", "$3"), id, uid, admin)
+	verlinkt, err := pgx.CollectRows(rows, seitenkopf)
+	if err != nil {
+		log.Printf("Verweise auf %s: %v", id, err)
 	}
-	if err == nil {
-		defer mrows.Close()
-		for mrows.Next() {
-			var p models.PageMeta
-			if err := mrows.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt); err != nil {
-				continue
-			}
-			if !seen[p.ID] {
-				list = append(list, p)
-				seen[p.ID] = true
-			}
+	for _, p := range verlinkt {
+		if !seen[p.ID] {
+			list = append(list, p)
+			seen[p.ID] = true
 		}
 	}
 	writeJSON(w, http.StatusOK, list)

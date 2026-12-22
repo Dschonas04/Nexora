@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -96,7 +97,7 @@ func (s *Server) ListPostfach(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("unread") != "" {
 		bedingung = " AND p.gelesen_am IS NULL"
 	}
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT p.id, p.art, p.page_id, p.kommentar_id, p.ausloeser_id, p.ausloeser_name,
 		        p.seiten_titel, p.text, p.gelesen_am, p.erstellt_am, u.bild_stand
 		 FROM postfach p
@@ -105,20 +106,15 @@ func (s *Server) ListPostfach(w http.ResponseWriter, r *http.Request) {
 		 LEFT JOIN users u ON u.id = p.ausloeser_id
 		 WHERE p.empfaenger_id = $1`+bedingung+`
 		 ORDER BY p.erstellt_am DESC LIMIT 100`, uid)
+	liste, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (n Nachricht, err error) {
+		err = z.Scan(&n.ID, &n.Art, &n.PageID, &n.KommentarID, &n.AusloeserID,
+			&n.AusloeserName, &n.SeitenTitel, &n.Text, &n.GelesenAm, &n.ErstelltAm,
+			&n.AusloeserBild)
+		return n, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "Postfach nicht lesbar")
 		return
-	}
-	defer rows.Close()
-
-	liste := []Nachricht{}
-	for rows.Next() {
-		var n Nachricht
-		if err := rows.Scan(&n.ID, &n.Art, &n.PageID, &n.KommentarID, &n.AusloeserID,
-			&n.AusloeserName, &n.SeitenTitel, &n.Text, &n.GelesenAm, &n.ErstelltAm,
-			&n.AusloeserBild); err == nil {
-			liste = append(liste, n)
-		}
 	}
 	writeJSON(w, http.StatusOK, liste)
 }
@@ -192,25 +188,14 @@ func (s *Server) erwaehnte(ctx context.Context, text, pageID string) map[string]
 	if !strings.Contains(text, "@") {
 		return treffer
 	}
-	rows, err := s.Pool.Query(ctx, `SELECT id::text, name FROM users WHERE name <> ''`)
-	if err != nil {
-		return treffer
-	}
-	defer rows.Close()
-
 	klein := strings.ToLower(text)
-	for rows.Next() {
-		var id, name string
-		if rows.Scan(&id, &name) != nil {
-			continue
-		}
+	for id, name := range s.namen(ctx, `SELECT id::text, name FROM users WHERE name <> ''`) {
 		if !strings.Contains(klein, "@"+strings.ToLower(name)) {
 			continue
 		}
-		if canRead, _, _, ok := s.pagePerm(ctx, id, pageID); !ok || !canRead {
-			continue
+		if canRead, _, _, ok := s.pagePerm(ctx, id, pageID); ok && canRead {
+			treffer[id] = name
 		}
-		treffer[id] = name
 	}
 	return treffer
 }

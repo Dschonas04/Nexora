@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -45,22 +46,17 @@ type Mitglied struct {
 // a right without knowing the groups exist. Membership itself is only visible
 // to admins, see ListMitglieder.
 func (s *Server) ListGruppen(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT g.id, g.name, g.beschreibung, g.erstellt_am,
 		        (SELECT count(*) FROM gruppen_mitglieder m WHERE m.gruppe_id = g.id)
 		 FROM gruppen g ORDER BY g.name`)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (g Gruppe, err error) {
+		err = z.Scan(&g.ID, &g.Name, &g.Beschreibung, &g.ErstelltAm, &g.Mitglieder)
+		return g, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []Gruppe{}
-	for rows.Next() {
-		var g Gruppe
-		if err := rows.Scan(&g.ID, &g.Name, &g.Beschreibung, &g.ErstelltAm, &g.Mitglieder); err == nil {
-			list = append(list, g)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -140,23 +136,18 @@ func (s *Server) ListMitglieder(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "nur für Administratoren")
 		return
 	}
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT u.id, u.name, u.email, u.role,
 		        EXISTS (SELECT 1 FROM gruppen_mitglieder m
 		                 WHERE m.gruppe_id = $1 AND m.user_id = u.id)
 		 FROM users u ORDER BY u.name`, chi.URLParam(r, "id"))
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (m Mitglied, err error) {
+		err = z.Scan(&m.ID, &m.Name, &m.Email, &m.Rolle, &m.Drin)
+		return m, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []Mitglied{}
-	for rows.Next() {
-		var m Mitglied
-		if err := rows.Scan(&m.ID, &m.Name, &m.Email, &m.Rolle, &m.Drin); err == nil {
-			list = append(list, m)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -226,7 +217,7 @@ func (s *Server) ListSpaceRechte(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT sr.gruppe_id::text, coalesce(g.name, ''),
 		        sr.user_id::text, coalesce(u.name, ''),
 		        sr.recht, sr.erteilt_am
@@ -235,19 +226,14 @@ func (s *Server) ListSpaceRechte(w http.ResponseWriter, r *http.Request) {
 		 LEFT JOIN users   u ON u.id = sr.user_id
 		 WHERE sr.space_id = $1
 		 ORDER BY coalesce(g.name, u.name)`, spaceID)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (x SpaceRecht, err error) {
+		err = z.Scan(&x.GruppeID, &x.GruppeName, &x.UserID, &x.UserName,
+			&x.Recht, &x.ErteiltAm)
+		return x, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []SpaceRecht{}
-	for rows.Next() {
-		var x SpaceRecht
-		if err := rows.Scan(&x.GruppeID, &x.GruppeName, &x.UserID, &x.UserName,
-			&x.Recht, &x.ErteiltAm); err == nil {
-			list = append(list, x)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }

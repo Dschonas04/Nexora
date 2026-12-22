@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -283,19 +284,15 @@ func (s *Server) ListRechner(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) rechnerLesen(ctx context.Context) ([]Rechner, error) {
-	rows, err := s.Pool.Query(ctx,
+	rows, _ := s.Pool.Query(ctx,
 		`SELECT id, name, ziel, notiz FROM rechner
 		  ORDER BY reihenfolge, angelegt_am`)
+	liste, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (e Rechner, err error) {
+		err = z.Scan(&e.ID, &e.Name, &e.Ziel, &e.Notiz)
+		return e, err
+	})
 	if err != nil {
 		return nil, err
-	}
-	defer rows.Close()
-	liste := []Rechner{}
-	for rows.Next() {
-		var e Rechner
-		if err := rows.Scan(&e.ID, &e.Name, &e.Ziel, &e.Notiz); err == nil {
-			liste = append(liste, e)
-		}
 	}
 	return liste, rows.Err()
 }
@@ -454,20 +451,13 @@ func (s *Server) RechnerLoeschen(w http.ResponseWriter, r *http.Request) {
 	}
 	id := chi.URLParam(r, "id")
 	var name string
-	tag, err := s.Pool.Query(r.Context(), `DELETE FROM rechner WHERE id=$1 RETURNING name`, id)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "konnte nicht entfernt werden")
+	err := s.Pool.QueryRow(r.Context(), `DELETE FROM rechner WHERE id=$1 RETURNING name`, id).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeErr(w, http.StatusNotFound, "nicht gefunden")
 		return
 	}
-	gefunden := false
-	for tag.Next() {
-		if tag.Scan(&name) == nil {
-			gefunden = true
-		}
-	}
-	tag.Close()
-	if !gefunden {
-		writeErr(w, http.StatusNotFound, "nicht gefunden")
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "konnte nicht entfernt werden")
 		return
 	}
 	rechnerVergessen()

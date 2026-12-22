@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/auth"
 	"nexora/internal/middleware"
@@ -121,25 +122,19 @@ func (s *Server) ListSitzungen(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.UserID(r)
 	diese := middleware.SitzungID(r)
 
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT id, angelegt_am, zuletzt_am, laeuft_ab, ip, browser
 		 FROM sitzungen
 		 WHERE user_id=$1 AND widerrufen_am IS NULL AND laeuft_ab > now()
 		 ORDER BY zuletzt_am DESC`, uid)
+	liste, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (si Sitzung, err error) {
+		err = z.Scan(&si.ID, &si.AngelegtAm, &si.ZuletztAm, &si.LaeuftAb, &si.IP, &si.Browser)
+		si.Diese = si.ID == diese
+		return si, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	liste := []Sitzung{}
-	for rows.Next() {
-		var si Sitzung
-		if err := rows.Scan(&si.ID, &si.AngelegtAm, &si.ZuletztAm, &si.LaeuftAb,
-			&si.IP, &si.Browser); err == nil {
-			si.Diese = si.ID == diese
-			liste = append(liste, si)
-		}
 	}
 	writeJSON(w, http.StatusOK, liste)
 }
@@ -178,22 +173,10 @@ func (s *Server) SitzungenBeenden(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.UserID(r)
 	diese := middleware.SitzungID(r)
 
-	rows, err := s.Pool.Query(r.Context(),
-		`UPDATE sitzungen SET widerrufen_am=now()
-		 WHERE user_id=$1 AND widerrufen_am IS NULL AND id <> $2
-		 RETURNING id`, uid, diese)
+	anzahl, err := s.sitzungenWiderrufen(r.Context(), uid, diese)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "konnte nicht beendet werden")
 		return
-	}
-	defer rows.Close()
-	anzahl := 0
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err == nil {
-			s.sitzungMerken(id, false)
-			anzahl++
-		}
 	}
 	s.spurAusRequest(r, AktSitzungBeendet, "konto", uid, "",
 		map[string]any{"beendet": anzahl, "umfang": "alle anderen"})
@@ -232,24 +215,16 @@ func (s *Server) SitzungenUhr(ctx context.Context) {
 //
 // Used during a password change: if the old sessions keep running a new
 // password would not lock anyone out.
-func (s *Server) sitzungenWiderrufen(ctx context.Context, uid, ausser string) int {
-	rows, err := s.Pool.Query(ctx,
+func (s *Server) sitzungenWiderrufen(ctx context.Context, uid, ausser string) (int, error) {
+	rows, _ := s.Pool.Query(ctx,
 		`UPDATE sitzungen SET widerrufen_am=now()
-		 WHERE user_id=$1 AND widerrufen_am IS NULL AND ($2 = '' OR id <> $2)
-		 RETURNING id`, uid, ausser)
-	if err != nil {
-		return 0
+		 WHERE user_id=$1 AND widerrufen_am IS NULL AND id::text <> $2
+		 RETURNING id::text`, uid, ausser)
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	for _, id := range ids {
+		s.sitzungMerken(id, false)
 	}
-	defer rows.Close()
-	anzahl := 0
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err == nil {
-			s.sitzungMerken(id, false)
-			anzahl++
-		}
-	}
-	return anzahl
+	return len(ids), err
 }
 
 // kurzerBrowser turns a user agent string into something readable.

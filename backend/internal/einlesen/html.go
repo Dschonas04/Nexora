@@ -284,9 +284,7 @@ func (l *htmlLeser) liste(n *html.Node, nummeriert bool, stile map[string]bool) 
 			// Whatever an item contains besides its first line becomes its
 			// children: a second paragraph under a bullet belongs below the bullet
 			// and not beside it.
-			for _, b := range innen.bloecke[1:] {
-				eintrag.Children = append(eintrag.Children, b)
-			}
+			eintrag.Children = append(eintrag.Children, innen.bloecke[1:]...)
 		}
 		for _, ul := range unterlisten {
 			unten := &htmlLeser{}

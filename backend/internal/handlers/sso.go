@@ -28,10 +28,9 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
-
 	"golang.org/x/oauth2"
-	"nexora/internal/auth"
 
+	"nexora/internal/auth"
 	"nexora/internal/config"
 	"nexora/internal/lizenz"
 	"nexora/internal/middleware"

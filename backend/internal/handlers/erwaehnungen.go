@@ -15,6 +15,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -35,19 +36,14 @@ type Person struct {
 // be the wrong way round -- the same caveat as in erwaehnte().
 func (s *Server) lesendeKonten(ctx context.Context, pageID string) []Person {
 	liste := []Person{}
-	rows, err := s.Pool.Query(ctx, `SELECT id::text, name FROM users WHERE name <> '' ORDER BY name`)
+	rows, _ := s.Pool.Query(ctx, `SELECT id::text, name FROM users WHERE name <> '' ORDER BY name`)
+	type konto struct{ id, name string }
+	alle, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (k konto, err error) {
+		err = z.Scan(&k.id, &k.name)
+		return k, err
+	})
 	if err != nil {
 		return liste
-	}
-	defer rows.Close()
-
-	type konto struct{ id, name string }
-	var alle []konto
-	for rows.Next() {
-		var k konto
-		if rows.Scan(&k.id, &k.name) == nil {
-			alle = append(alle, k)
-		}
 	}
 	for _, k := range alle {
 		if canRead, _, _, ok := s.pagePerm(ctx, k.id, pageID); ok && canRead {

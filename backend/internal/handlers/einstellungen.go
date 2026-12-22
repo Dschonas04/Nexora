@@ -19,6 +19,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"nexora/internal/config"
 	"nexora/internal/lizenz"
 	"nexora/internal/middleware"
@@ -220,19 +222,16 @@ func (s *Server) EinstellungenLaden(ctx context.Context, k config.Konfig) {
 	speicher.basis = k
 	speicher.werte = map[string]string{}
 
-	rows, err := s.Pool.Query(ctx, `SELECT schluessel, wert FROM einstellungen`)
+	var schluessel, wert string
+	rows, _ := s.Pool.Query(ctx, `SELECT schluessel, wert FROM einstellungen`)
+	_, err := pgx.ForEachRow(rows, []any{&schluessel, &wert}, func() error {
+		if _, ok := bekannt[schluessel]; ok {
+			speicher.werte[schluessel] = wert
+		}
+		return nil
+	})
 	if err != nil {
 		log.Printf("Einstellungen laden: %v", err)
-		return
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var k, v string
-		if err := rows.Scan(&k, &v); err == nil {
-			if _, ok := bekannt[k]; ok {
-				speicher.werte[k] = v
-			}
-		}
 	}
 	if len(speicher.werte) > 0 {
 		log.Printf("Einstellungen: %d Werte aus der Datenbank überschreiben die Datei", len(speicher.werte))
@@ -429,23 +428,15 @@ func (s *Server) ListEinstellungen(w http.ResponseWriter, r *http.Request) {
 
 	// Origin and last change travel along: an administrator should see whether a
 	// value still comes from the file or whether somebody set it here.
-	art := map[string]struct {
-		von string
-		am  string
-	}{}
-	rows, err := s.Pool.Query(r.Context(),
+	type aenderung struct{ von, am string }
+	art := map[string]aenderung{}
+	var k string
+	var a aenderung
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT schluessel, geaendert_von, to_char(geaendert_am, 'YYYY-MM-DD HH24:MI') FROM einstellungen`)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var k, von, am string
-			if rows.Scan(&k, &von, &am) == nil {
-				art[k] = struct {
-					von string
-					am  string
-				}{von, am}
-			}
-		}
+	if _, err := pgx.ForEachRow(rows, []any{&k, &a.von, &a.am}, func() error { art[k] = a; return nil }); err != nil {
+		writeErr(w, http.StatusInternalServerError, "query failed")
+		return
 	}
 
 	speicher.RLock()
@@ -615,7 +606,7 @@ func (s *Server) SetzeEinstellung(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.spurAusRequest(r, AktEinstellung, "einstellung", req.Schluessel, b.Titel,
-		map[string]interface{}{"wert": sichtbar})
+		map[string]any{"wert": sichtbar})
 	writeJSON(w, http.StatusOK, map[string]string{"value": sichtbar})
 }
 
@@ -708,8 +699,7 @@ func (s *Server) SystemZustand(w http.ResponseWriter, r *http.Request) {
 		Zeilen int64  `json:"rows"`
 		Platz  string `json:"bytes"`
 	}
-	tabellen := []tabelle{}
-	if rows, err := s.Pool.Query(ctx, `
+	rows, _ := s.Pool.Query(ctx, `
 		SELECT c.relname,
 		       coalesce(s.n_live_tup, 0),
 		       pg_size_pretty(pg_total_relation_size(c.oid))
@@ -718,14 +708,10 @@ func (s *Server) SystemZustand(w http.ResponseWriter, r *http.Request) {
 		LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
 		WHERE c.relkind = 'r' AND n.nspname = 'public'
 		ORDER BY pg_total_relation_size(c.oid) DESC
-		LIMIT 12`); err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var tb tabelle
-			if rows.Scan(&tb.Name, &tb.Zeilen, &tb.Platz) == nil {
-				tabellen = append(tabellen, tb)
-			}
-		}
+		LIMIT 12`)
+	tabellen, err := pgx.CollectRows(rows, pgx.RowToStructByPos[tabelle])
+	if err != nil {
+		log.Printf("Systemübersicht, Tabellen: %v", err)
 	}
 
 	// Attachments take space on disk, not in the database, so the total belongs
@@ -752,16 +738,10 @@ func (s *Server) SystemZustand(w http.ResponseWriter, r *http.Request) {
 		Name  string `json:"name"`
 		Email string `json:"email"`
 	}
-	admins := []konto{}
-	if rows, err := s.Pool.Query(ctx,
-		`SELECT name, email FROM users WHERE role='admin' ORDER BY created_at`); err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var a konto
-			if rows.Scan(&a.Name, &a.Email) == nil {
-				admins = append(admins, a)
-			}
-		}
+	rows, _ = s.Pool.Query(ctx, `SELECT name, email FROM users WHERE role='admin' ORDER BY created_at`)
+	admins, err := pgx.CollectRows(rows, pgx.RowToStructByPos[konto])
+	if err != nil {
+		log.Printf("Systemübersicht, Administratoren: %v", err)
 	}
 
 	z := lizenz.Aktuell()
@@ -772,8 +752,8 @@ func (s *Server) SystemZustand(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"license": map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
+		"license": map[string]any{
 			"valid":     z.Gueltig,
 			"holder":    z.Inhaber,
 			"expiresAt": z.LaeuftAb,
@@ -792,7 +772,7 @@ func (s *Server) SystemZustand(w http.ResponseWriter, r *http.Request) {
 			"auditEntries":      zahl(`SELECT count(*) FROM pruefspur`),
 			"withoutSearchText": zahl(`SELECT count(*) FROM pages WHERE length(trim(content_text))=0 AND deleted_at IS NULL`),
 		},
-		"fileOnly": map[string]interface{}{
+		"fileOnly": map[string]any{
 			"port":          k.Port,
 			"dataDirectory": k.DatenVerzeich,
 			"publicUrl":     k.OeffentlicheURL,
@@ -801,13 +781,13 @@ func (s *Server) SystemZustand(w http.ResponseWriter, r *http.Request) {
 			"oidcEnabled":   k.OIDCAktiv,
 			"oidcIssuer":    k.OIDCAussteller,
 		},
-		"database": map[string]interface{}{
+		"database": map[string]any{
 			"size":    dbGroesse,
 			"version": dbVersion,
 			"tables":  tabellen,
 		},
 		"attachmentBytes": anhangBytes,
-		"security": map[string]interface{}{
+		"security": map[string]any{
 			"admins":            admins,
 			"lastSignIn":        letzteAnmeldung,
 			"lastFailedAttempt": letzterFehlversuch,

@@ -16,40 +16,20 @@ import (
 // linkTargets returns the pages a page links to, filtered to what the caller may
 // read. A link to a page they have no access to is silently left out rather than
 // shown as an unreachable entry.
-//
-// The admin branch is a separate query rather than a condition, because the
-// permission clause carries an extra parameter that the admin query does not
-// need.
 func (s *Server) linkTargets(r *http.Request, uid, sourceID string) ([]models.PageMeta, error) {
-	var rows pgx.Rows
-	var err error
-	if s.isAdmin(r.Context(), uid) {
-		rows, err = s.Pool.Query(r.Context(),
-			`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at
-			 FROM page_links pl JOIN pages p ON p.id = pl.target_id
-			 WHERE pl.source_id=$1 AND p.deleted_at IS NULL
-			 ORDER BY p.title`, sourceID)
-	} else {
-		rows, err = s.Pool.Query(r.Context(),
-			`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at
-			 FROM page_links pl JOIN pages p ON p.id = pl.target_id
-			 WHERE pl.source_id=$1 AND p.deleted_at IS NULL AND (
-			   p.owner_id=$2 OR p.id IN (SELECT page_id FROM page_shares WHERE user_id=$2)
-			 )
-			 ORDER BY p.title`, sourceID, uid)
-	}
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []models.PageMeta{}
-	for rows.Next() {
-		var p models.PageMeta
-		if err := rows.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt); err == nil {
-			list = append(list, p)
-		}
-	}
-	return list, nil
+	rows, _ := s.Pool.Query(r.Context(),
+		`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at
+		 FROM page_links pl JOIN pages p ON p.id = pl.target_id
+		 WHERE pl.source_id=$1 AND p.deleted_at IS NULL AND `+eigeneSeiteSQL("$2", "$3")+`
+		 ORDER BY p.title`, sourceID, uid, s.isAdmin(r.Context(), uid))
+	return pgx.CollectRows(rows, seitenkopf)
+}
+
+// seitenkopf reads the six columns a page list needs, in the order id,
+// parent_id, space_id, title, icon, updated_at.
+func seitenkopf(z pgx.CollectableRow) (p models.PageMeta, err error) {
+	err = z.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon, &p.UpdatedAt)
+	return p, err
 }
 
 // ListLinks returns a page's outgoing links.

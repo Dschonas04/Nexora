@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"sort"
@@ -24,6 +25,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/dok"
 	"nexora/internal/middleware"
@@ -80,31 +82,20 @@ func (s *Server) ExportSpace(w http.ResponseWriter, r *http.Request) {
 		                  WHERE sh.page_id = p.id AND sh.user_id = $1))
 		ORDER BY p.title`
 
-	var rows interface {
-		Next() bool
-		Scan(...any) error
-		Close()
+	args := []any{uid, admin}
+	if spaceID != "ohne" {
+		args = append(args, spaceID)
 	}
-	var err error
-	if spaceID == "ohne" {
-		rows, err = s.Pool.Query(r.Context(), abfrage, uid, admin)
-	} else {
-		rows, err = s.Pool.Query(r.Context(), abfrage, uid, admin, spaceID)
-	}
+	rows, _ := s.Pool.Query(r.Context(), abfrage, args...)
+	seiten, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (p exportSeite, err error) {
+		var inhalt []byte
+		err = z.Scan(&p.ID, &p.ParentID, &p.Titel, &inhalt, &p.Geaendert)
+		p.Inhalt = json.RawMessage(inhalt)
+		return p, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	var seiten []exportSeite
-	for rows.Next() {
-		var p exportSeite
-		var inhalt []byte
-		if err := rows.Scan(&p.ID, &p.ParentID, &p.Titel, &inhalt, &p.Geaendert); err == nil {
-			p.Inhalt = json.RawMessage(inhalt)
-			seiten = append(seiten, p)
-		}
 	}
 
 	if len(seiten) == 0 {
@@ -143,8 +134,26 @@ func (s *Server) ExportSpace(w http.ResponseWriter, r *http.Request) {
 			w.Write(roh)
 		}
 		s.spurAusRequest(r, AktExport, "space", spaceID, spaceName,
-			map[string]interface{}{"seiten": len(seiten), "format": r.URL.Query().Get("format")})
+			map[string]any{"seiten": len(seiten), "format": r.URL.Query().Get("format")})
 		return
+	}
+
+	// The attachments are looked up before the first byte goes out: the page text
+	// refers to their paths in the archive, and an archive that silently lacks
+	// them would be noticed only when somebody needs the backup.
+	kennungen := make([]string, 0, len(seiten))
+	for _, p := range seiten {
+		kennungen = append(kennungen, p.ID)
+	}
+	dateien, err := s.anhaengeSammeln(r.Context(), kennungen)
+	if err != nil {
+		log.Printf("Export, Anhänge: %v", err)
+		writeErr(w, http.StatusInternalServerError, "query failed")
+		return
+	}
+	proSeite := map[string][]exportDatei{}
+	for _, d := range dateien {
+		proSeite[d.Seite] = append(proSeite[d.Seite], d)
 	}
 
 	w.Header().Set("Content-Type", "application/zip")
@@ -165,18 +174,6 @@ func (s *Server) ExportSpace(w http.ResponseWriter, r *http.Request) {
 			return fmt.Sprintf("%s-%d", basis, n)
 		}
 		return basis
-	}
-
-	// Collect the attachments for all exported pages first because the page
-	// text refers to paths in the archive and needs them available.
-	kennungen := make([]string, 0, len(seiten))
-	for _, p := range seiten {
-		kennungen = append(kennungen, p.ID)
-	}
-	dateien := s.anhaengeSammeln(r.Context(), kennungen)
-	proSeite := map[string][]exportDatei{}
-	for _, d := range dateien {
-		proSeite[d.Seite] = append(proSeite[d.Seite], d)
 	}
 
 	var verzeichnis strings.Builder

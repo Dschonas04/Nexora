@@ -21,7 +21,7 @@ func VerlangeFunktion(f lizenz.Funktion) func(http.Handler) http.Handler {
 				if grund == "" {
 					grund = "diese Funktion ist in der vorliegenden Lizenz nicht enthalten"
 				}
-				writeJSON(w, http.StatusPaymentRequired, map[string]interface{}{
+				writeJSON(w, http.StatusPaymentRequired, map[string]any{
 					"error":   "Funktion nicht freigeschaltet",
 					"feature": string(f),
 					"reason":  grund,
@@ -64,7 +64,7 @@ func (s *Server) LizenzStatus(w http.ResponseWriter, r *http.Request) {
 		stufen = append(stufen, map[string]any{"name": string(st), "features": namen})
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"valid":     z.Gueltig,
 		"holder":    z.Inhaber,
 		"tier":      string(z.Stufe),

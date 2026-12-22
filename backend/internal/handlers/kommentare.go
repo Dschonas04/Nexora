@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -50,26 +51,16 @@ func (s *Server) ListKommentare(w http.ResponseWriter, r *http.Request) {
 	}
 	admin := s.isAdmin(r.Context(), uid)
 
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT k.id, k.eltern_id, coalesce(k.autor_id::text, ''), k.autor_name,
 		        k.text, k.erledigt, k.erstellt_am, k.geaendert_am, k.geloescht_am
 		 FROM kommentare k
 		 WHERE k.page_id = $1
 		 ORDER BY k.erstellt_am ASC`, id)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "Kommentare konnten nicht gelesen werden")
-		return
-	}
-	defer rows.Close()
-
-	list := []Kommentar{}
-	for rows.Next() {
-		var k Kommentar
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (k Kommentar, err error) {
 		var geloescht *time.Time
-		if err := rows.Scan(&k.ID, &k.ElternID, &k.AutorID, &k.AutorName,
-			&k.Text, &k.Erledigt, &k.ErstelltAm, &k.GeaendertAm, &geloescht); err != nil {
-			continue
-		}
+		err = z.Scan(&k.ID, &k.ElternID, &k.AutorID, &k.AutorName,
+			&k.Text, &k.Erledigt, &k.ErstelltAm, &k.GeaendertAm, &geloescht)
 		if geloescht != nil {
 			k.Geloescht = true
 			// The text is dropped here, not first in the browser. What the server
@@ -77,7 +68,11 @@ func (s *Server) ListKommentare(w http.ResponseWriter, r *http.Request) {
 			k.Text = ""
 		}
 		k.Darf = !k.Geloescht && (k.AutorID == uid || isOwner || admin)
-		list = append(list, k)
+		return k, err
+	})
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "Kommentare konnten nicht gelesen werden")
+		return
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -279,6 +274,6 @@ func (s *Server) ToggleErledigt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktKommentarErledigt, "seite", seite, "",
-		map[string]interface{}{"erledigt": erledigt})
+		map[string]any{"erledigt": erledigt})
 	writeJSON(w, http.StatusOK, map[string]bool{"resolved": erledigt})
 }

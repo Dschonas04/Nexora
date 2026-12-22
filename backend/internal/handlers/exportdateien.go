@@ -22,6 +22,8 @@ import (
 	"path"
 	"sort"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // dateiOrdner is the folder inside the archive where attachments reside.
@@ -42,29 +44,16 @@ type exportDatei struct {
 // Two pages may share the same filename like "Plan.png"; in the archive they
 // cannot have the same name. A counter is appended rather than silently
 // overwriting the second one: the same rule we apply to pages.
-func (s *Server) anhaengeSammeln(ctx context.Context, seiten []string) []exportDatei {
-	if len(seiten) == 0 {
-		return nil
-	}
-	rows, err := s.Pool.Query(ctx,
+func (s *Server) anhaengeSammeln(ctx context.Context, seiten []string) ([]exportDatei, error) {
+	vergeben := map[string]int{}
+	rows, _ := s.Pool.Query(ctx,
 		`SELECT id::text, page_id::text, filename, size FROM attachments
 		  WHERE page_id = ANY($1) ORDER BY created_at`, seiten)
-	if err != nil {
-		return nil
-	}
-	defer rows.Close()
-
-	vergeben := map[string]int{}
-	var liste []exportDatei
-	for rows.Next() {
-		var d exportDatei
-		if rows.Scan(&d.ID, &d.Seite, &d.Name, &d.Groess) != nil {
-			continue
-		}
+	return pgx.CollectRows(rows, func(z pgx.CollectableRow) (d exportDatei, err error) {
+		err = z.Scan(&d.ID, &d.Seite, &d.Name, &d.Groess)
 		d.Pfad = dateiOrdner + "/" + eindeutigerDateiname(vergeben, d.Name)
-		liste = append(liste, d)
-	}
-	return liste
+		return d, err
+	})
 }
 
 // eindeutigerDateiname appends a number to an already taken name, placed

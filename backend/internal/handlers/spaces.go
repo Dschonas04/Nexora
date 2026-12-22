@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/lizenz"
 	"nexora/internal/middleware"
@@ -27,7 +28,7 @@ func (s *Server) ListSpaces(w http.ResponseWriter, r *http.Request) {
 	// space_reihenfolge. Whatever has no place yet stands behind it, the public
 	// spaces first -- they are the shared ground and therefore usually what one
 	// is looking for.
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT sp.id, sp.owner_id, sp.name, sp.created_at, sp.oeffentlich, sp.farbe, COALESCE(sp.web_token, ''),
 		        (sp.owner_id <> $1) AS fremd,
 		        (sp.owner_id = $1
@@ -50,22 +51,17 @@ func (s *Server) ListSpaces(w http.ResponseWriter, r *http.Request) {
 		                                      WHERE gm.user_id = $1))))
 		 ORDER BY (sr2.platz IS NULL), sr2.platz,
 		          (sp.oeffentlich = 'nein'), sp.name`, uid, lizenz.Frei(lizenz.Gruppen))
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (sp models.Space, err error) {
+		err = z.Scan(&sp.ID, &sp.OwnerID, &sp.Name, &sp.CreatedAt,
+			&sp.Oeffentlich, &sp.Farbe, &sp.WebToken, &sp.Fremd, &sp.DarfVerwalten)
+		if !sp.DarfVerwalten {
+			sp.WebToken = ""
+		}
+		return sp, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []models.Space{}
-	for rows.Next() {
-		var sp models.Space
-		if err := rows.Scan(&sp.ID, &sp.OwnerID, &sp.Name, &sp.CreatedAt,
-			&sp.Oeffentlich, &sp.Farbe, &sp.WebToken, &sp.Fremd, &sp.DarfVerwalten); err == nil {
-			if !sp.DarfVerwalten {
-				sp.WebToken = ""
-			}
-			list = append(list, sp)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -272,6 +268,6 @@ func (s *Server) SetSpaceOeffentlich(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktSpaceOeffentlich, "space", id, "",
-		map[string]interface{}{"sichtbarkeit": wert})
+		map[string]any{"sichtbarkeit": wert})
 	writeJSON(w, http.StatusOK, map[string]string{"publicAccess": wert})
 }

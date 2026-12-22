@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 	"nexora/internal/models"
@@ -22,21 +23,16 @@ func (s *Server) ListShares(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "owner only")
 		return
 	}
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT u.id, u.name, u.email, ps.permission FROM page_shares ps
 		 JOIN users u ON u.id = ps.user_id WHERE ps.page_id=$1 ORDER BY u.name`, id)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (e models.ShareEntry, err error) {
+		err = z.Scan(&e.UserID, &e.Name, &e.Email, &e.Permission)
+		return e, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []models.ShareEntry{}
-	for rows.Next() {
-		var e models.ShareEntry
-		if err := rows.Scan(&e.UserID, &e.Name, &e.Email, &e.Permission); err == nil {
-			list = append(list, e)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -95,7 +91,7 @@ func (s *Server) AddShare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktFreigabe, "seite", id, "",
-		map[string]interface{}{"an": targetID, "recht": perm})
+		map[string]any{"an": targetID, "recht": perm})
 
 	// A share the recipient never hears about is a row in a table. It does appear
 	// in their sidebar, but only if they happen to look.
@@ -124,7 +120,7 @@ func (s *Server) RemoveShare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktFreigabeWeg, "seite", id, "",
-		map[string]interface{}{"von": chi.URLParam(r, "userId")})
+		map[string]any{"von": chi.URLParam(r, "userId")})
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -136,24 +132,19 @@ func (s *Server) RemoveShare(w http.ResponseWriter, r *http.Request) {
 // for a workspace among people who know each other and would not be for a
 // public instance.
 func (s *Server) ListUsers(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT id, email, name, coalesce(benutzername, ''), role, created_at, bild_stand,
 		        (totp_geheim <> '' AND totp_seit IS NOT NULL),
 		        password_hash LIKE 'sso:%', sso_freigegeben
 		 FROM users ORDER BY name`)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (u models.User, err error) {
+		err = z.Scan(&u.ID, &u.Email, &u.Name, &u.Benutzername, &u.Role, &u.CreatedAt,
+			&u.BildStand, &u.Zweitfaktor, &u.SSOKonto, &u.SSOFreigegeben)
+		return u, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []models.User{}
-	for rows.Next() {
-		var u models.User
-		if err := rows.Scan(&u.ID, &u.Email, &u.Name, &u.Benutzername, &u.Role, &u.CreatedAt,
-			&u.BildStand, &u.Zweitfaktor, &u.SSOKonto, &u.SSOFreigegeben); err == nil {
-			list = append(list, u)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -184,7 +175,7 @@ func (s *Server) SSOFreigeben(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "user not found")
 		return
 	}
-	s.spurAusRequest(r, AktSSOFreigabe, "konto", target, "", map[string]interface{}{"freigegeben": req.Allowed})
+	s.spurAusRequest(r, AktSSOFreigabe, "konto", target, "", map[string]any{"freigegeben": req.Allowed})
 	writeJSON(w, http.StatusOK, map[string]bool{"allowed": req.Allowed})
 }
 
@@ -221,6 +212,6 @@ func (s *Server) SetUserRole(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "user not found")
 		return
 	}
-	s.spurAusRequest(r, AktRolleGeaendert, "konto", target, "", map[string]interface{}{"neue_rolle": role})
+	s.spurAusRequest(r, AktRolleGeaendert, "konto", target, "", map[string]any{"neue_rolle": role})
 	writeJSON(w, http.StatusOK, map[string]string{"role": role})
 }

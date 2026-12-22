@@ -3,6 +3,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -20,16 +21,16 @@ var wikiLinkRe = regexp.MustCompile(`\[\[([^\[\]]+)\]\]`)
 // [[links]] only occur in visible text; structural JSON (types, ids, styles)
 // never contains "[[", so gathering all strings safely covers both the editor's
 // inline-node format and the plain-string content shorthand.
-func extractText(v interface{}, sb *strings.Builder) {
+func extractText(v any, sb *strings.Builder) {
 	switch t := v.(type) {
 	case string:
 		sb.WriteString(t)
 		sb.WriteString(" ")
-	case map[string]interface{}:
+	case map[string]any:
 		for _, val := range t {
 			extractText(val, sb)
 		}
-	case []interface{}:
+	case []any:
 		for _, item := range t {
 			extractText(item, sb)
 		}
@@ -39,7 +40,7 @@ func extractText(v interface{}, sb *strings.Builder) {
 // wikiLinks returns the lowercased titles referenced via [[...]] in a page's
 // JSON content.
 func wikiLinks(content string) []string {
-	var doc interface{}
+	var doc any
 	if json.Unmarshal([]byte(content), &doc) != nil {
 		return nil
 	}
@@ -66,27 +67,6 @@ func wikiLinks(content string) []string {
 func (s *Server) Graph(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.UserID(r)
 
-	var rows pgx.Rows
-	var err error
-	if s.isAdmin(r.Context(), uid) {
-		rows, err = s.Pool.Query(r.Context(),
-			`SELECT p.id, p.title, p.parent_id, p.content::text, p.space_id, COALESCE(s.name, '')
-			 FROM pages p LEFT JOIN spaces s ON s.id = p.space_id
-			 WHERE p.deleted_at IS NULL`)
-	} else {
-		rows, err = s.Pool.Query(r.Context(),
-			`SELECT p.id, p.title, p.parent_id, p.content::text, p.space_id, COALESCE(s.name, '')
-			 FROM pages p LEFT JOIN spaces s ON s.id = p.space_id
-			 WHERE p.deleted_at IS NULL AND (
-			   p.owner_id=$1 OR p.id IN (SELECT page_id FROM page_shares WHERE user_id=$1)
-			 )`, uid)
-	}
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "query failed")
-		return
-	}
-	defer rows.Close()
-
 	type node struct {
 		parent *string
 		links  []string // lowercased [[titles]] referenced by this page
@@ -95,15 +75,21 @@ func (s *Server) Graph(w http.ResponseWriter, r *http.Request) {
 	titles := map[string]string{} // lowercased title -> id
 	g := models.Graph{Nodes: []models.GraphNode{}, Edges: []models.GraphEdge{}}
 
-	for rows.Next() {
-		var id, title, content, space string
-		var parent, spaceID *string
-		if err := rows.Scan(&id, &title, &parent, &content, &spaceID, &space); err != nil {
-			continue
-		}
+	var id, title, content, space string
+	var parent, spaceID *string
+	rows, _ := s.Pool.Query(r.Context(),
+		`SELECT p.id, p.title, p.parent_id, p.content::text, p.space_id, COALESCE(s.name, '')
+		 FROM pages p LEFT JOIN spaces s ON s.id = p.space_id
+		 WHERE p.deleted_at IS NULL AND `+eigeneSeiteSQL("$1", "$2"), uid, s.isAdmin(r.Context(), uid))
+	_, err := pgx.ForEachRow(rows, []any{&id, &title, &parent, &content, &spaceID, &space}, func() error {
 		pages[id] = node{parent: parent, links: wikiLinks(content)}
 		g.Nodes = append(g.Nodes, models.GraphNode{ID: id, Title: title, SpaceID: spaceID, Space: space})
 		titles[strings.ToLower(strings.TrimSpace(title))] = id
+		return nil
+	})
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "query failed")
+		return
 	}
 
 	// addEdge deduplicates by direction, so two pages linking to each other still
@@ -144,19 +130,18 @@ func (s *Server) Graph(w http.ResponseWriter, r *http.Request) {
 	// Explicit links. The table is read whole, without a permission clause, and
 	// filtered against the pages map instead: an edge is only kept when both ends
 	// are already visible nodes.
-	if lrows, lerr := s.Pool.Query(r.Context(), `SELECT source_id, target_id FROM page_links`); lerr == nil {
-		defer lrows.Close()
-		for lrows.Next() {
-			var src, dst string
-			if lrows.Scan(&src, &dst) != nil {
-				continue
-			}
-			if _, okS := pages[src]; okS {
-				if _, okD := pages[dst]; okD {
-					addEdge(src, dst, "link")
-				}
-			}
+	var src, dst string
+	rows, _ = s.Pool.Query(r.Context(), `SELECT source_id, target_id FROM page_links`)
+	_, err = pgx.ForEachRow(rows, []any{&src, &dst}, func() error {
+		_, okS := pages[src]
+		_, okD := pages[dst]
+		if okS && okD {
+			addEdge(src, dst, "link")
 		}
+		return nil
+	})
+	if err != nil {
+		log.Printf("Graph, Verweise: %v", err)
 	}
 
 	writeJSON(w, http.StatusOK, g)

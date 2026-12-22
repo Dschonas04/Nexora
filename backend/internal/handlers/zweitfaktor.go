@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	qrcode "github.com/skip2/go-qrcode"
 
 	"nexora/internal/auth"
@@ -221,7 +222,7 @@ func (s *Server) ZweitfaktorAn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktZweitfaktorAn, "konto", uid, "", nil)
-	writeJSON(w, http.StatusOK, map[string]interface{}{"recoveryCodes": codes})
+	writeJSON(w, http.StatusOK, map[string]any{"recoveryCodes": codes})
 }
 
 type zweitAusReq struct {
@@ -281,7 +282,7 @@ func (s *Server) ZweitfaktorCodesNeu(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktZweitfaktorCodes, "konto", uid, "", nil)
-	writeJSON(w, http.StatusOK, map[string]interface{}{"recoveryCodes": codes})
+	writeJSON(w, http.StatusOK, map[string]any{"recoveryCodes": codes})
 }
 
 // ZweitfaktorZuruecksetzen is the administrator's route for the case that
@@ -472,20 +473,16 @@ func (s *Server) ersatzcodeVerbrauchen(ctx context.Context, userID, eingabe stri
 	if eingabe == "" {
 		return false
 	}
-	rows, err := s.Pool.Query(ctx,
+	rows, _ := s.Pool.Query(ctx,
 		`SELECT id, hash FROM zweitfaktor_codes WHERE user_id=$1 AND benutzt_am IS NULL`, userID)
+	type eintrag struct{ id, hash string }
+	offen, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (e eintrag, err error) {
+		err = z.Scan(&e.id, &e.hash)
+		return e, err
+	})
 	if err != nil {
 		return false
 	}
-	type eintrag struct{ id, hash string }
-	var offen []eintrag
-	for rows.Next() {
-		var e eintrag
-		if rows.Scan(&e.id, &e.hash) == nil {
-			offen = append(offen, e)
-		}
-	}
-	rows.Close()
 
 	for _, e := range offen {
 		if auth.CheckPassword(e.hash, eingabe) {

@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -77,9 +78,8 @@ func naechsterKasten(kasten int, gewusst bool, jetzt time.Time) (int, time.Time)
 const karteSpalten = `k.id::text, k.page_id::text, p.title, k.frage, k.antwort, k.herkunft,
 	k.kasten, k.faellig_am, k.richtig, k.falsch, k.geuebt_am`
 
-func scanKarte(row interface{ Scan(...any) error }) (Lernkarte, error) {
-	var k Lernkarte
-	err := row.Scan(&k.ID, &k.SeiteID, &k.SeitenTitel, &k.Frage, &k.Antwort, &k.Herkunft,
+func scanKarte(z pgx.CollectableRow) (k Lernkarte, err error) {
+	err = z.Scan(&k.ID, &k.SeiteID, &k.SeitenTitel, &k.Frage, &k.Antwort, &k.Herkunft,
 		&k.Kasten, &k.FaelligAm, &k.Richtig, &k.Falsch, &k.GeuebtAm)
 	return k, err
 }
@@ -88,9 +88,10 @@ func scanKarte(row interface{ Scan(...any) error }) (Lernkarte, error) {
 // its page. Someone else's card is answered as missing, not as forbidden: its
 // existence is nobody else's business.
 func (s *Server) karteDesKontos(ctx context.Context, uid, id string) (Lernkarte, bool) {
-	k, err := scanKarte(s.Pool.QueryRow(ctx, `SELECT `+karteSpalten+`
+	rows, _ := s.Pool.Query(ctx, `SELECT `+karteSpalten+`
 		FROM lernkarten k JOIN pages p ON p.id = k.page_id
-		WHERE k.id::text = $1 AND k.user_id = $2 AND p.deleted_at IS NULL`, id, uid))
+		WHERE k.id::text = $1 AND k.user_id = $2 AND p.deleted_at IS NULL`, id, uid)
+	k, err := pgx.CollectOneRow(rows, scanKarte)
 	if err != nil {
 		return Lernkarte{}, false
 	}
@@ -108,20 +109,14 @@ func (s *Server) ListLernkarten(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "kein Zugriff auf diese Seite")
 		return
 	}
-	rows, err := s.Pool.Query(r.Context(), `SELECT `+karteSpalten+`
+	rows, _ := s.Pool.Query(r.Context(), `SELECT `+karteSpalten+`
 		FROM lernkarten k JOIN pages p ON p.id = k.page_id
 		WHERE k.page_id = $1 AND k.user_id = $2
 		ORDER BY k.erstellt_am, k.frage`, id, uid)
+	liste, err := pgx.CollectRows(rows, scanKarte)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "Lernkarten konnten nicht gelesen werden")
 		return
-	}
-	defer rows.Close()
-	liste := []Lernkarte{}
-	for rows.Next() {
-		if k, err := scanKarte(rows); err == nil {
-			liste = append(liste, k)
-		}
 	}
 	writeJSON(w, http.StatusOK, liste)
 }
@@ -281,17 +276,11 @@ func (s *Server) lesbareKarten(ctx context.Context, uid, space, seite string) ([
 		args = append(args, seite)
 		sql += fmt.Sprintf(" AND k.page_id::text = $%d", len(args))
 	}
-	rows, err := s.Pool.Query(ctx, sql, args...)
+	rows, _ := s.Pool.Query(ctx, sql, args...)
+	alle, err := pgx.CollectRows(rows, scanKarte)
 	if err != nil {
 		return nil, err
 	}
-	var alle []Lernkarte
-	for rows.Next() {
-		if k, err := scanKarte(rows); err == nil {
-			alle = append(alle, k)
-		}
-	}
-	rows.Close()
 
 	// One permission check per page, not per card.
 	darf := map[string]bool{}

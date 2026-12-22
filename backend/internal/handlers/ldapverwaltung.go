@@ -44,7 +44,7 @@ func (s *Server) LDAPEinrichtung(w http.ResponseWriter, r *http.Request) {
 		filter = "(&(objectClass=person)(|(uid=%s)(sAMAccountName=%s)(mail=%s)))"
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"active":          k.LDAPAktiv,
 		"licensed":        lizenz.Frei(lizenz.LDAP),
 		"server":          k.LDAPServer,
@@ -110,7 +110,7 @@ func (s *Server) LDAPTesten(w http.ResponseWriter, r *http.Request) {
 	// The test is recorded in the audit trail but not treated as a login.
 	// It uses the service account and allows verifying whether an account
 	// exists in the directory.
-	s.spurAusRequest(r, AktLDAPTest, "verzeichnis", "", req.Benutzer, map[string]interface{}{
+	s.spurAusRequest(r, AktLDAPTest, "verzeichnis", "", req.Benutzer, map[string]any{
 		"geglueckt":   err == nil,
 		"mitPasswort": req.Passwort != "",
 	})
@@ -119,7 +119,7 @@ func (s *Server) LDAPTesten(w http.ResponseWriter, r *http.Request) {
 		// HTTP 200, not 4xx: the request was valid and the result is simply
 		// negative. Using an error status would force the UI to guess whether
 		// the test failed or could not be performed.
-		writeJSON(w, http.StatusOK, map[string]interface{}{
+		writeJSON(w, http.StatusOK, map[string]any{
 			"ok":     false,
 			"errors": err.Error(),
 		})
@@ -134,7 +134,7 @@ func (s *Server) LDAPTesten(w http.ResponseWriter, r *http.Request) {
 			". Ohne Adresse kann daraus kein Konto entstehen."
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":     befund.Email != "",
 		"note":   hinweis,
 		"result": befund,

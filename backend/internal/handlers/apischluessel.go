@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 )
@@ -69,20 +70,16 @@ func (s *Server) SchluesselPruefen(ctx context.Context, schluessel string) (uid 
 
 // ListSchluessel returns the caller's keys, without the keys.
 func (s *Server) ListSchluessel(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT id, name, anfang, recht, erstellt_am, zuletzt_am, laeuft_ab
 		 FROM api_schluessel WHERE user_id=$1 ORDER BY erstellt_am DESC`, middleware.UserID(r))
+	liste, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (k APISchluessel, err error) {
+		err = z.Scan(&k.ID, &k.Name, &k.Anfang, &k.Recht, &k.ErstelltAm, &k.ZuletztAm, &k.LaeuftAb)
+		return k, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-	liste := []APISchluessel{}
-	for rows.Next() {
-		var k APISchluessel
-		if rows.Scan(&k.ID, &k.Name, &k.Anfang, &k.Recht, &k.ErstelltAm, &k.ZuletztAm, &k.LaeuftAb) == nil {
-			liste = append(liste, k)
-		}
 	}
 	writeJSON(w, http.StatusOK, liste)
 }
@@ -136,7 +133,7 @@ func (s *Server) SchluesselAnlegen(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "Schlüssel konnte nicht angelegt werden")
 		return
 	}
-	s.spurAusRequest(r, AktSchluesselNeu, "apischluessel", k.ID, k.Name, map[string]interface{}{"scope": k.Recht})
+	s.spurAusRequest(r, AktSchluesselNeu, "apischluessel", k.ID, k.Name, map[string]any{"scope": k.Recht})
 	writeJSON(w, http.StatusCreated, k)
 }
 

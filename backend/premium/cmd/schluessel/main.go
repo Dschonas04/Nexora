@@ -168,7 +168,7 @@ func namen(fs []kern.Funktion) string {
 	return strings.Join(s, ", ")
 }
 
-func fatal(format string, args ...interface{}) {
+func fatal(format string, args ...any) {
 	fmt.Fprintf(os.Stderr, format+"\n", args...)
 	os.Exit(1)
 }

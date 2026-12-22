@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/lizenz"
 	"nexora/internal/middleware"
@@ -25,23 +26,19 @@ func (s *Server) ListTags(w http.ResponseWriter, r *http.Request) {
 	// The count travels along. Without it a tag in the sidebar is just a word
 	// with a dot in front of it; only the number says whether anything is behind
 	// it, and it makes an orphaned tag visible.
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT t.id, t.name, t.color,
 		        (SELECT count(*) FROM page_tags pt
 		         JOIN pages p ON p.id = pt.page_id
 		         WHERE pt.tag_id = t.id AND p.deleted_at IS NULL)
 		 FROM tags t WHERE t.owner_id=$1 ORDER BY t.name`, uid)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (t models.Tag, err error) {
+		err = z.Scan(&t.ID, &t.Name, &t.Color, &t.Anzahl)
+		return t, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-	list := []models.Tag{}
-	for rows.Next() {
-		var t models.Tag
-		if err := rows.Scan(&t.ID, &t.Name, &t.Color, &t.Anzahl); err == nil {
-			list = append(list, t)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -66,7 +63,7 @@ func (s *Server) SeitenZuTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	admin := s.isAdmin(r.Context(), uid)
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT p.id, p.parent_id, p.space_id, p.title, p.icon, p.updated_at,
 		        (p.owner_id <> $1) AS fremd
 		 FROM pages p
@@ -77,19 +74,14 @@ func (s *Server) SeitenZuTag(w http.ResponseWriter, r *http.Request) {
 		        OR EXISTS (SELECT 1 FROM page_shares sh
 		                   WHERE sh.page_id = p.id AND sh.user_id = $1))
 		 ORDER BY p.updated_at DESC`, uid, tagID, admin)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (p models.PageMeta, err error) {
+		err = z.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon,
+			&p.UpdatedAt, &p.Shared)
+		return p, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []models.PageMeta{}
-	for rows.Next() {
-		var p models.PageMeta
-		if err := rows.Scan(&p.ID, &p.ParentID, &p.SpaceID, &p.Title, &p.Icon,
-			&p.UpdatedAt, &p.Shared); err == nil {
-			list = append(list, p)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -242,21 +234,17 @@ func (s *Server) DetachTag(w http.ResponseWriter, r *http.Request) {
 // first.
 func (s *Server) ListFavorites(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.UserID(r)
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT p.id, p.parent_id, p.title, p.icon, p.updated_at FROM pages p
 		 JOIN favorites f ON f.page_id = p.id
 		 WHERE f.user_id=$1 ORDER BY p.updated_at DESC`, uid)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (p models.PageMeta, err error) {
+		err = z.Scan(&p.ID, &p.ParentID, &p.Title, &p.Icon, &p.UpdatedAt)
+		return p, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-	list := []models.PageMeta{}
-	for rows.Next() {
-		var p models.PageMeta
-		if err := rows.Scan(&p.ID, &p.ParentID, &p.Title, &p.Icon, &p.UpdatedAt); err == nil {
-			list = append(list, p)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -394,22 +382,15 @@ func (s *Server) Search(w http.ResponseWriter, r *http.Request) {
 	args[3] = lizenz.Frei(lizenz.Gruppen)
 	args[4] = lizenz.Frei(lizenz.Anhangsuche)
 
-	rows, err := s.Pool.Query(r.Context(), sql, args...)
+	rows, _ := s.Pool.Query(r.Context(), sql, args...)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (h models.SearchHit, err error) {
+		err = z.Scan(&h.ID, &h.ParentID, &h.Title, &h.Icon, &h.UpdatedAt,
+			&h.Ausschnitt, &h.Rang, &h.Eigen, &h.Quelle)
+		return h, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "search failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []models.SearchHit{}
-	for rows.Next() {
-		var h models.SearchHit
-		var rang float32
-		if err := rows.Scan(&h.ID, &h.ParentID, &h.Title, &h.Icon, &h.UpdatedAt,
-			&h.Ausschnitt, &rang, &h.Eigen, &h.Quelle); err == nil {
-			h.Rang = rang
-			list = append(list, h)
-		}
 	}
 	// DISTINCT ON forces sorting by id; the ranking is restored afterwards. At
 	// fifty rows that is cheaper than another query level.

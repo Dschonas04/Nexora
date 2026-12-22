@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // IndexNachziehen fills content_text for pages written before the search index
@@ -22,29 +24,21 @@ func (s *Server) IndexNachziehen(ctx context.Context) {
 	gesamt := 0
 
 	for {
-		rows, err := s.Pool.Query(ctx,
+		rows, _ := s.Pool.Query(ctx,
 			`SELECT id, content FROM pages
 			 WHERE content_text = '' AND content IS NOT NULL
 			 LIMIT $1`, stapel)
+		type eintrag struct{ id, text string }
+		zu, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (e eintrag, err error) {
+			var inhalt []byte
+			err = z.Scan(&e.id, &inhalt)
+			e.text = textAusInhalt(json.RawMessage(inhalt))
+			return e, err
+		})
 		if err != nil {
 			log.Printf("Suchindex nachziehen: %v", err)
 			return
 		}
-
-		type eintrag struct {
-			id   string
-			text string
-		}
-		var zu []eintrag
-		for rows.Next() {
-			var id string
-			var inhalt []byte
-			if err := rows.Scan(&id, &inhalt); err != nil {
-				continue
-			}
-			zu = append(zu, eintrag{id: id, text: textAusInhalt(json.RawMessage(inhalt))})
-		}
-		rows.Close()
 
 		if len(zu) == 0 {
 			break

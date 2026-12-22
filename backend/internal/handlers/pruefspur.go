@@ -24,6 +24,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"nexora/internal/middleware"
 	"nexora/internal/models"
 )
@@ -137,7 +139,7 @@ func (s *Server) spur(ctx context.Context, e models.Spureintrag) {
 // spurAusRequest is the common case: the acting user comes from the session and
 // the address from the request. It looks the name up once per call, which is a
 // cheap price for a trail that stays readable after the account is gone.
-func (s *Server) spurAusRequest(r *http.Request, aktion, art, id, titel string, details map[string]interface{}) {
+func (s *Server) spurAusRequest(r *http.Request, aktion, art, id, titel string, details map[string]any) {
 	uid := middleware.UserID(r)
 
 	var name, email string
@@ -180,7 +182,7 @@ func absenderIP(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-func nullWennLeer(s string) interface{} {
+func nullWennLeer(s string) any {
 	if s == "" {
 		return nil
 	}
@@ -208,7 +210,7 @@ func (s *Server) ListPruefspur(w http.ResponseWriter, r *http.Request) {
 
 	// Optional filters. Empty means "no filter", which is why each one is a
 	// separate OR against the empty string rather than a built-up query.
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT id, zeitpunkt, coalesce(akteur_id::text, ''), akteur_name, akteur_email,
 		        aktion, objekt_art, objekt_id, objekt_titel, details, ip
 		 FROM pruefspur
@@ -218,21 +220,16 @@ func (s *Server) ListPruefspur(w http.ResponseWriter, r *http.Request) {
 		 ORDER BY zeitpunkt DESC, id DESC
 		 LIMIT $4`,
 		q.Get("action"), q.Get("actor"), q.Get("object"), grenze)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (e models.Spureintrag, err error) {
+		var details []byte
+		err = z.Scan(&e.ID, &e.Zeitpunkt, &e.AkteurID, &e.AkteurName, &e.AkteurEmail,
+			&e.Aktion, &e.ObjektArt, &e.ObjektID, &e.ObjektTitel, &details, &e.IP)
+		e.Details = json.RawMessage(details)
+		return e, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "Prüfspur konnte nicht gelesen werden")
 		return
-	}
-	defer rows.Close()
-
-	list := []models.Spureintrag{}
-	for rows.Next() {
-		var e models.Spureintrag
-		var details []byte
-		if err := rows.Scan(&e.ID, &e.Zeitpunkt, &e.AkteurID, &e.AkteurName, &e.AkteurEmail,
-			&e.Aktion, &e.ObjektArt, &e.ObjektID, &e.ObjektTitel, &details, &e.IP); err == nil {
-			e.Details = json.RawMessage(details)
-			list = append(list, e)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -244,24 +241,16 @@ func (s *Server) PruefspurAktionen(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "nur für Administratoren")
 		return
 	}
-	rows, err := s.Pool.Query(r.Context(),
-		`SELECT aktion, count(*) FROM pruefspur GROUP BY aktion ORDER BY count(*) DESC`)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "Prüfspur konnte nicht gelesen werden")
-		return
-	}
-	defer rows.Close()
-
 	type zeile struct {
 		Aktion string `json:"action"`
 		Anzahl int    `json:"count"`
 	}
-	list := []zeile{}
-	for rows.Next() {
-		var z zeile
-		if err := rows.Scan(&z.Aktion, &z.Anzahl); err == nil {
-			list = append(list, z)
-		}
+	rows, _ := s.Pool.Query(r.Context(),
+		`SELECT aktion, count(*) FROM pruefspur GROUP BY aktion ORDER BY count(*) DESC`)
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[zeile])
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "Prüfspur konnte nicht gelesen werden")
+		return
 	}
 	writeJSON(w, http.StatusOK, list)
 }

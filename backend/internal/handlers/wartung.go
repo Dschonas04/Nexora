@@ -191,7 +191,7 @@ func (s *Server) KonfigSchreiben(w http.ResponseWriter, r *http.Request) {
 	hinweise := config.Pruefen(entwurf)
 
 	if req.NurPruefen {
-		writeJSON(w, http.StatusOK, map[string]interface{}{"notes": hinweise})
+		writeJSON(w, http.StatusOK, map[string]any{"notes": hinweise})
 		return
 	}
 	if strings.TrimSpace(entwurf) == "" {
@@ -214,10 +214,10 @@ func (s *Server) KonfigSchreiben(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.spurAusRequest(r, AktKonfigGeaendert, "system", pfad, filepath.Base(pfad),
-		map[string]interface{}{"sicherung": filepath.Base(sicherung), "zeichen": len(entwurf)})
+		map[string]any{"sicherung": filepath.Base(sicherung), "zeichen": len(entwurf)})
 	log.Printf("Konfiguration geändert, Sicherung: %s", sicherung)
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"notes":  hinweise,
 		"backup": filepath.Base(sicherung),
 		// The file is only read at startup. That is not a shortcoming to be
@@ -342,6 +342,6 @@ func (s *Server) PapierkorbLeeren(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.spurAusRequest(r, AktPapierkorbLeer, "system", "", "",
-		map[string]interface{}{"seiten": anzahl})
+		map[string]any{"seiten": anzahl})
 	writeJSON(w, http.StatusOK, map[string]int64{"deleted": anzahl})
 }

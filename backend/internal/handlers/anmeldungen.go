@@ -18,10 +18,13 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 	"nexora/internal/models"
@@ -159,7 +162,7 @@ func (s *Server) ListAnmeldungen(w http.ResponseWriter, r *http.Request) {
 	nurFehl := nur == "failed" || nur == "fehl"
 	nurErfolg := nur == "success" || nur == "erfolg"
 
-	rows, err := s.Pool.Query(ctx, `
+	rows, _ := s.Pool.Query(ctx, `
 		SELECT zeitpunkt, aktion, akteur_name, akteur_email,
 		       coalesce(akteur_id::text, ''), coalesce(ip, ''),
 		       coalesce(details->>'weg', ''), coalesce(details->>'grund', ''),
@@ -174,20 +177,10 @@ func (s *Server) ListAnmeldungen(w http.ResponseWriter, r *http.Request) {
 		 LIMIT $7`,
 		AktAnmeldung, AktAnmeldungFehl, strconv.Itoa(tage),
 		nurFehl, nurErfolg, strings.TrimSpace(q.Get("ip")), grenze)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "Anmeldungen konnten nicht gelesen werden")
-		return
-	}
-	defer rows.Close()
-
-	versuche := []Anmeldeversuch{}
-	for rows.Next() {
-		var v Anmeldeversuch
+	versuche, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (v Anmeldeversuch, err error) {
 		var aktion, email, getippt string
-		if rows.Scan(&v.Zeitpunkt, &aktion, &v.Name, &email, &v.KontoID,
-			&v.IP, &v.Weg, &v.Grund, &v.Browser, &getippt) != nil {
-			continue
-		}
+		err = z.Scan(&v.Zeitpunkt, &aktion, &v.Name, &email, &v.KontoID,
+			&v.IP, &v.Weg, &v.Grund, &v.Browser, &getippt)
 		v.Erfolg = aktion == AktAnmeldung
 		// On a failure the typed string sits in akteur_email, on a success the
 		// account's address does, and what was typed lands in the details only
@@ -196,12 +189,14 @@ func (s *Server) ListAnmeldungen(w http.ResponseWriter, r *http.Request) {
 		if getippt != "" {
 			v.Kennung = getippt + " → " + email
 		}
-		// Entries from before this file have no way recorded. Guessing one
-		// would be wrong; an empty field is honest.
-		versuche = append(versuche, v)
+		return v, err
+	})
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "Anmeldungen konnten nicht gelesen werden")
+		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"attempts": versuche,
 		"summary":  s.anmeldeZahlen(ctx),
 		"sources":  s.anmeldeHerkunft(ctx),
@@ -211,7 +206,7 @@ func (s *Server) ListAnmeldungen(w http.ResponseWriter, r *http.Request) {
 
 // anmeldeZahlen counts the last day and the last week in one query. One pass
 // over the table instead of six.
-func (s *Server) anmeldeZahlen(ctx context.Context) map[string]interface{} {
+func (s *Server) anmeldeZahlen(ctx context.Context) map[string]any {
 	var e24, f24, e7, f7, ips24 int
 	var letzteA, letzterF *time.Time
 	_ = s.Pool.QueryRow(ctx, `
@@ -227,7 +222,7 @@ func (s *Server) anmeldeZahlen(ctx context.Context) map[string]interface{} {
 		AktAnmeldung, AktAnmeldungFehl).
 		Scan(&e24, &f24, &e7, &f7, &ips24, &letzteA, &letzterF)
 
-	return map[string]interface{}{
+	return map[string]any{
 		"successes24h":      e24,
 		"failures24h":       f24,
 		"successes7d":       e7,
@@ -241,8 +236,7 @@ func (s *Server) anmeldeZahlen(ctx context.Context) map[string]interface{} {
 // anmeldeHerkunft groups the last week by address, the ones with the most
 // failures first.
 func (s *Server) anmeldeHerkunft(ctx context.Context) []Herkunft {
-	liste := []Herkunft{}
-	rows, err := s.Pool.Query(ctx, `
+	rows, _ := s.Pool.Query(ctx, `
 		SELECT coalesce(ip, ''), count(*), count(*) FILTER (WHERE aktion=$2),
 		       count(DISTINCT lower(akteur_email)), max(zeitpunkt)
 		  FROM pruefspur
@@ -252,15 +246,13 @@ func (s *Server) anmeldeHerkunft(ctx context.Context) []Herkunft {
 		 GROUP BY ip
 		 ORDER BY count(*) FILTER (WHERE aktion=$2) DESC, count(*) DESC
 		 LIMIT 15`, AktAnmeldung, AktAnmeldungFehl)
+	liste, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (h Herkunft, err error) {
+		err = z.Scan(&h.IP, &h.Versuche, &h.Fehl, &h.Konten, &h.Letzter)
+		return h, err
+	})
 	if err != nil {
-		return liste
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var h Herkunft
-		if rows.Scan(&h.IP, &h.Versuche, &h.Fehl, &h.Konten, &h.Letzter) == nil {
-			liste = append(liste, h)
-		}
+		log.Printf("Herkunft der Anmeldungen: %v", err)
+		return []Herkunft{}
 	}
 	return liste
 }

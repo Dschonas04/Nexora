@@ -152,7 +152,7 @@ func (s *Server) Wiederherstellen(w http.ResponseWriter, r *http.Request) {
 	// runtime log. Still, we record here: anyone restoring later will see who
 	// replaced what and when.
 	s.spurAusRequest(r, AktWiederherstellung, "system", "", kopf.Filename,
-		map[string]interface{}{"archiv": kopf.Filename, "bytes": kopf.Size})
+		map[string]any{"archiv": kopf.Filename, "bytes": kopf.Size})
 
 	// ── Save the current state first ───────────────────────────────────
 	stempel := time.Now().Format("2006-01-02_1504")
@@ -207,7 +207,7 @@ func (s *Server) Wiederherstellen(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Wiederherstellung: eingespielt, %d Anhänge geschrieben, %d misslungen, Rückweg %s",
 		geschrieben, misslungen, filepath.Base(rettung))
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":          true,
 		"attachments": geschrieben,
 		"failed":      misslungen,

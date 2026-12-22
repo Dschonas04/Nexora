@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"nexora/internal/middleware"
 	"nexora/internal/models"
@@ -45,22 +46,17 @@ func (s *Server) ListVersions(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "page not found")
 		return
 	}
-	rows, err := s.Pool.Query(r.Context(),
+	rows, _ := s.Pool.Query(r.Context(),
 		`SELECT v.id, v.title, v.icon, COALESCE(u.name, 'unknown'), v.created_at
 		 FROM page_versions v LEFT JOIN users u ON u.id = v.author_id
 		 WHERE v.page_id=$1 ORDER BY v.created_at DESC LIMIT 100`, id)
+	list, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (v models.PageVersion, err error) {
+		err = z.Scan(&v.ID, &v.Title, &v.Icon, &v.AuthorName, &v.CreatedAt)
+		return v, err
+	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-
-	list := []models.PageVersion{}
-	for rows.Next() {
-		var v models.PageVersion
-		if err := rows.Scan(&v.ID, &v.Title, &v.Icon, &v.AuthorName, &v.CreatedAt); err == nil {
-			list = append(list, v)
-		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }

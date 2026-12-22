@@ -10,6 +10,7 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
 	"strings"
 
@@ -115,9 +116,16 @@ func (s *Server) PasswortWechseln(w http.ResponseWriter, r *http.Request) {
 
 	// All other sessions are terminated. A changed password that leaves a
 	// foreign device still logged in defeats the purpose of the change.
-	beendet := s.sitzungenWiderrufen(r.Context(), uid, middleware.SitzungID(r))
+	beendet, err := s.sitzungenWiderrufen(r.Context(), uid, middleware.SitzungID(r))
 	s.spurAusRequest(r, AktPasswortGeaendert, "konto", uid, "",
 		map[string]any{"sitzungen_beendet": beendet})
+	if err != nil {
+		// The new password stands. What must not happen is reporting success
+		// while a foreign device stays signed in.
+		log.Printf("Sitzungen nach Passwortwechsel beenden: %v", err)
+		writeErr(w, http.StatusInternalServerError, "Passwort geändert, aber andere Sitzungen laufen noch")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "ended": beendet})
 }
 
@@ -184,8 +192,15 @@ func (s *Server) PasswortSetzen(w http.ResponseWriter, r *http.Request) {
 
 	// This revokes everything, including any session currently active on the
 	// account. A reset password usually means the access was compromised.
-	beendet := s.sitzungenWiderrufen(r.Context(), ziel, "")
+	beendet, err := s.sitzungenWiderrufen(r.Context(), ziel, "")
 	s.spurAusRequest(r, AktPasswortGesetzt, "konto", ziel, mail,
 		map[string]any{"sitzungen_beendet": beendet})
+	if err != nil {
+		// The new password stands. What must not happen is reporting success
+		// while a foreign device stays signed in.
+		log.Printf("Sitzungen nach Passwortwechsel beenden: %v", err)
+		writeErr(w, http.StatusInternalServerError, "Passwort geändert, aber andere Sitzungen laufen noch")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "ended": beendet})
 }

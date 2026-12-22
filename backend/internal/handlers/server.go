@@ -6,10 +6,12 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"nexora/internal/ablage"
@@ -53,7 +55,7 @@ type Server struct {
 // writeJSON sends `v` as JSON. An encoding error is intentionally ignored:
 // once the status line is written the response cannot be replaced with an
 // error payload.
-func writeJSON(w http.ResponseWriter, status int, v interface{}) {
+func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
@@ -64,7 +66,7 @@ func writeErr(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
 }
 
-func decode(r *http.Request, v interface{}) error {
+func decode(r *http.Request, v any) error {
 	return json.NewDecoder(r.Body).Decode(v)
 }
 
@@ -163,19 +165,14 @@ func (s *Server) loadPage(ctx context.Context, viewerID, pageID string) (*models
 	}
 	p.Content = json.RawMessage(content)
 
-	// Start from an empty slice, not nil, so the JSON carries [] instead of null
-	// and the frontend can iterate without a guard.
-	p.Tags = []models.Tag{}
-	rows, err := s.Pool.Query(ctx, `SELECT t.id, t.name, t.color FROM tags t
+	rows, _ := s.Pool.Query(ctx, `SELECT t.id, t.name, t.color FROM tags t
 		JOIN page_tags pt ON pt.tag_id = t.id WHERE pt.page_id = $1 ORDER BY t.name`, pageID)
-	if err == nil {
-		for rows.Next() {
-			var t models.Tag
-			if err := rows.Scan(&t.ID, &t.Name, &t.Color); err == nil {
-				p.Tags = append(p.Tags, t)
-			}
-		}
-		rows.Close()
+	p.Tags, err = pgx.CollectRows(rows, func(z pgx.CollectableRow) (t models.Tag, err error) {
+		err = z.Scan(&t.ID, &t.Name, &t.Color)
+		return t, err
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	// Per-viewer fields. They are computed rather than stored because the same
@@ -194,6 +191,19 @@ func (s *Server) loadPage(ctx context.Context, viewerID, pageID string) (*models
 		p.Gemeinsam = canEdit && s.gemeinsamBeschrieben(ctx, pageID)
 	}
 	return &p, nil
+}
+
+// namen reads a query with two text columns into a map, for lookups such as id
+// to title. An error is logged and leaves the map short: every caller treats a
+// missing name as a missing name.
+func (s *Server) namen(ctx context.Context, sql string, args ...any) map[string]string {
+	m := map[string]string{}
+	var k, v string
+	rows, _ := s.Pool.Query(ctx, sql, args...)
+	if _, err := pgx.ForEachRow(rows, []any{&k, &v}, func() error { m[k] = v; return nil }); err != nil {
+		log.Printf("Namen nachschlagen: %v", err)
+	}
+	return m
 }
 
 // formWert reads a form field under its English name and, for clients from

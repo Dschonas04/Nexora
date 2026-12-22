@@ -22,15 +22,15 @@ func blockIDsErgaenzen(inhalt []byte) []byte {
 	}
 	d := json.NewDecoder(bytes.NewReader(inhalt))
 	d.UseNumber()
-	var bloecke []interface{}
+	var bloecke []any
 	if d.Decode(&bloecke) != nil {
 		return inhalt
 	}
 	geaendert := false
-	var gehe func([]interface{})
-	gehe = func(liste []interface{}) {
+	var gehe func([]any)
+	gehe = func(liste []any) {
 		for _, b := range liste {
-			m, _ := b.(map[string]interface{})
+			m, _ := b.(map[string]any)
 			if m == nil {
 				continue
 			}
@@ -40,7 +40,7 @@ func blockIDsErgaenzen(inhalt []byte) []byte {
 					geaendert = true
 				}
 			}
-			if kinder, ok := m["children"].([]interface{}); ok {
+			if kinder, ok := m["children"].([]any); ok {
 				gehe(kinder)
 			}
 		}
