@@ -20,7 +20,6 @@ import { useAuth } from "../auth";
 import Symbol, { type SymbolName } from "./Symbole";
 import {
   AKZENTE,
-  SCHWARZWEISS,
   GRUND,
   GRUNDTOENE,
   TON_MARKEN,
@@ -57,7 +56,7 @@ const TEILE: { id: Teil; title: string; unter: string; symbol: SymbolName; grupp
 ];
 
 /**
- * Crop to a square in the centre and shrink: the picture appears as a square,
+ * Crop to a square in the centre and shrink: the picture appears as a circle,
  * and a distorted face is worse than a cropped one. A photo out of a camera has
  * several megabytes and is shown as a small circle -- shrinking it in the
  * browser saves line and disk.
@@ -319,7 +318,7 @@ function Aussehen() {
                 <span className="tonkachel-zeilen">
                   <i style={{ background: marken[3], width: "70%" }} />
                   <i style={{ background: marken[3], width: "50%", opacity: 0.5 }} />
-                  <i style={{ background: akzent === SCHWARZWEISS ? marken[3] : akzent, width: "35%" }} />
+                  <i style={{ background: akzent, width: "35%" }} />
                 </span>
               </span>
               <span className="tonkachel-name">
@@ -523,7 +522,7 @@ function Profil() {
       />
       <p className="muted small">
         Das Bild wird auf {KANTE} × {KANTE} zugeschnitten und verkleinert, bevor es hochgeht,
-        mittig. Sichtbar ist es für jeden, der hier angemeldet
+        mittig, weil es als Kreis erscheint. Sichtbar ist es für jeden, der hier angemeldet
         ist.
       </p>
 

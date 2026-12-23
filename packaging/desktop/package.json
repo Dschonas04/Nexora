@@ -1,6 +1,6 @@
 {
   "name": "nexora-desktop",
-  "version": "3.11.0",
+  "version": "3.12.0",
   "description": "Nexora als Anwendung für Windows, macOS und Linux",
   "main": "haupt.js",
   "author": "Dschonas04",

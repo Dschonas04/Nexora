@@ -2,7 +2,6 @@
 // flat page list the API returns: the backend never builds a nested structure,
 // the shape comes purely from parentId.
 import { PageMeta } from "../api/client";
-import Symbol from "./Symbole";
 
 // A gap between two rows: the place a page lands in when it is dropped there.
 // vorId is the row below the gap, null for the gap at the end of a level.
@@ -162,7 +161,7 @@ export default function PageTree({
                   if (kids.length) onToggle(p.id);
                 }}
               >
-                {kids.length > 0 && <Symbol name={isOpen ? "aufgeklappt" : "zugeklappt"} />}
+                {kids.length ? (isOpen ? "▾" : "▸") : ""}
               </span>
               <span className="tree-label">{p.title || "Untitled"}</span>
               <span className="tree-actions">
@@ -184,7 +183,7 @@ export default function PageTree({
                     onDelete(p.id);
                   }}
                 >
-                  <Symbol name="kreuz" />
+                  ✕
                 </button>
               </span>
             </div>

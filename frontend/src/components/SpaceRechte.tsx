@@ -16,7 +16,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Gruppe, SpaceRecht, User, api } from "../api/client";
-import Symbol from "./Symbole";
 
 type Stufe = "lesen" | "schreiben" | "verwalten";
 
@@ -218,7 +217,7 @@ export default function SpaceRechte({
                   title="Recht entziehen"
                   onClick={() => aendern(r, "")}
                 >
-                  <Symbol name="kreuz" />
+                  ✕
                 </button>
               </div>
             ))}
@@ -241,7 +240,7 @@ export default function SpaceRechte({
                 title="Auswahl aufheben"
                 onClick={() => setZiel(null)}
               >
-                <Symbol name="kreuz" />
+                ✕
               </button>
             </div>
           ) : (

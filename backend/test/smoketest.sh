@@ -480,7 +480,7 @@ echo "== Aussehen am eigenen Konto"
 # whether the columns are there, whether the value survives a reload and whether
 # nonsense is rejected instead of landing in a CSS variable.
 pruefe "Vorgabe ist grau" "grau" "$(hole "$BASIS/api/design" | feld "['baseColor']")"
-pruefe "Vorgabe ist Schwarzweiss" "#000000" "$(hole "$BASIS/api/design" | feld "['accent']")"
+pruefe "Vorgabe ist Blau" "#1b6ec2" "$(hole "$BASIS/api/design" | feld "['accent']")"
 pruefe "eigene Wahl wird angenommen" "200" \
        "$(code -X PUT "$BASIS/api/design" -H 'Content-Type: application/json' \
           -d '{"baseColor":"dunkel","accent":"#8250df"}')"

@@ -22,7 +22,7 @@ export interface Design {
 }
 
 const Ctx = createContext<{ design: Design; neuLaden: () => void }>({
-  design: { baseColor: "grau", accent: "#000000", pageWidth: "voll" },
+  design: { baseColor: "grau", accent: "#1b6ec2", pageWidth: "voll" },
   neuLaden: () => {},
 });
 
@@ -31,8 +31,8 @@ const Ctx = createContext<{ design: Design; neuLaden: () => void }>({
 // read them from the stylesheet at runtime, and that costs more than it brings.
 export const GRUND: Record<string, string> = {
   weiss: "#ffffff",
-  grau: "#f7f7f7",
-  dunkel: "#141414",
+  grau: "#f7f7f6",
+  dunkel: "#1f1f1e",
 };
 
 // The choice offered to an account. It used to sit in EinstellungenView,
@@ -40,7 +40,7 @@ export const GRUND: Record<string, string> = {
 // the account and not to the instance, the vocabulary belongs where anwenden
 // sits too.
 export const GRUNDTOENE: { value: string; title: string }[] = [
-  { value: "grau", title: "Light" },
+  { value: "grau", title: "Off-white" },
   { value: "weiss", title: "Pure white" },
   { value: "dunkel", title: "Dark" },
 ];
@@ -50,22 +50,13 @@ export const GRUNDTOENE: { value: string; title: string }[] = [
 // is the price for a tile being able to show the tone without reading the
 // stylesheet at runtime. If a tone changes there, it has to change here too.
 export const TON_MARKEN: Record<string, string[]> = {
-  grau: ["#f7f7f7", "#ffffff", "#dcdcdc", "#0a0a0a"],
-  weiss: ["#ffffff", "#ffffff", "#e2e2e2", "#0a0a0a"],
-  dunkel: ["#141414", "#1a1a1a", "#363636", "#f2f2f2"],
+  grau: ["#f7f7f6", "#ffffff", "#e2e2df", "#37352f"],
+  weiss: ["#ffffff", "#ffffff", "#ededec", "#37352f"],
+  dunkel: ["#1f1f1e", "#2a2a28", "#3a3a37", "#e6e5e2"],
 };
 
-// The default accent. It is no fixed colour: black on the light tones, white on
-// the dark one.
-export const SCHWARZWEISS = "#000000";
-
-// Blue used to be the default and is stored that way on many accounts. Nobody
-// chose it there, so it counts as "nothing chosen".
-const FRUEHERE_VORGABEN = ["#1b6ec2", "#2383e2"];
-
 export const AKZENTE = [
-  { wert: SCHWARZWEISS, titel: "Black and white" },
-  { wert: "#0969da", titel: "Blue" },
+  { wert: "#1b6ec2", titel: "Blue" },
   { wert: "#2ea043", titel: "Green" },
   { wert: "#8250df", titel: "Violet" },
   { wert: "#bf5b04", titel: "Amber" },
@@ -81,7 +72,6 @@ export const AKZENTE = [
  */
 export function verschobenAuf(farbe: string, grund: string): string {
   if (!/^#[0-9a-f]{6}$/.test(farbe)) return "";
-  if (farbe === SCHWARZWEISS) return "";
   const alsText = lesbarAuf(farbe, grund);
   return alsText.toLowerCase() === farbe.toLowerCase() ? "" : alsText;
 }
@@ -115,14 +105,13 @@ export function anwenden(d: Pick<Design, "baseColor" | "accent">) {
   wurzel.setAttribute("data-grundton", d.baseColor);
 
   const grund = GRUND[d.baseColor] ?? GRUND.grau;
-  const akzent = d.accent === SCHWARZWEISS && d.baseColor === "dunkel" ? "#ffffff" : d.accent;
-  wurzel.style.setProperty("--accent", akzent);
-  wurzel.style.setProperty("--accent-text", schriftAuf(akzent));
-  wurzel.style.setProperty("--accent-lesbar", lesbarAuf(akzent, grund));
+  wurzel.style.setProperty("--accent", d.accent);
+  wurzel.style.setProperty("--accent-text", schriftAuf(d.accent));
+  wurzel.style.setProperty("--accent-lesbar", lesbarAuf(d.accent, grund));
 }
 
 export function DesignProvider({ children }: { children: ReactNode }) {
-  const [design, setDesign] = useState<Design>({ baseColor: "grau", accent: "#000000", pageWidth: "voll" });
+  const [design, setDesign] = useState<Design>({ baseColor: "grau", accent: "#1b6ec2", pageWidth: "voll" });
   // Whose look is being asked for. /api/design needs a session, so before the
   // sign-in the call answers 401 -- and it has to be repeated afterwards.
   //
@@ -136,7 +125,6 @@ export function DesignProvider({ children }: { children: ReactNode }) {
     api
       .design()
       .then((d) => {
-        if (FRUEHERE_VORGABEN.includes(d.accent.toLowerCase())) d = { ...d, accent: SCHWARZWEISS };
         setDesign(d);
         anwenden(d);
         // The language lives on the account: on every device it follows the

@@ -4,7 +4,6 @@ import type { DragEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Attachment, api } from "../api/client";
 import QuickView, { echterTyp, istBild, istPdf, zeigbar } from "./QuickView";
-import Symbol from "./Symbole";
 
 interface Props {
   pageId: string;
@@ -234,7 +233,7 @@ export default function Attachments({
               </a>
               {canEdit && (
                 <button className="icon-btn" title="Remove" onClick={() => remove(a.id)}>
-                  <Symbol name="kreuz" />
+                  ✕
                 </button>
               )}
             </div>
@@ -246,7 +245,7 @@ export default function Attachments({
         <div className="anhang-fehler" role="alert">
           {fehler}
           <button className="icon-btn" title="Dismiss" onClick={() => setFehler(null)}>
-            <Symbol name="kreuz" />
+            ✕
           </button>
         </div>
       )}

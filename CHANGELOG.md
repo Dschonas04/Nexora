@@ -13,6 +13,14 @@ same tags: `ghcr.io/dschonas04/nexora-{backend,frontend}` and, since 2.0.1,
 
 ## [Unreleased]
 
+## [3.12.0]: 2026-12-23
+
+### Changed
+
+- The look of 3.9.0 is back: warm grey tones, rounded corners, round avatars,
+  blue as the default accent. The changes to the look in 3.10.0 and 3.11.0 are
+  undone; everything else from those releases stays.
+
 ## [3.11.0]: 2026-12-23
 
 ### Changed

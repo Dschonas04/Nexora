@@ -13,7 +13,6 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Graph, GraphNode } from "../api/client";
 import { farbeFuerAblage } from "../ablagefarben";
-import Symbol from "./Symbole";
 
 function ablageSchluessel(node: { spaceId: string | null }): string {
   return node.spaceId ?? "__none__";
@@ -247,7 +246,7 @@ function Abschnitt({ titel, offen, onKlick, children }: { titel: string; offen: 
   return (
     <div className="graph-abschnitt">
       <button type="button" className="graph-abschnitt-kopf" onClick={onKlick} aria-expanded={offen}>
-        <span className="graph-abschnitt-pfeil"><Symbol name={offen ? "aufgeklappt" : "zugeklappt"} /></span>
+        <span className="graph-abschnitt-pfeil">{offen ? "▾" : "▸"}</span>
         {titel}
       </button>
       {offen && <div className="graph-abschnitt-inhalt">{children}</div>}

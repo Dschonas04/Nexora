@@ -20,14 +20,7 @@ export type SymbolName =
   | "schild"
   | "geraet"
   | "schluessel"
-  | "stift"
-  | "kreuz"
-  | "zugeklappt"
-  | "aufgeklappt"
-  | "hochgeklappt"
-  | "filter"
-  | "haken"
-  | "leisteAuf";
+  | "stift";
 
 const pfade: Record<SymbolName, ReactElement> = {
   unterseite: (
@@ -116,18 +109,6 @@ const pfade: Record<SymbolName, ReactElement> = {
     <>
       <circle cx="8" cy="15" r="4" />
       <path d="M11 12l8.5-8.5M16 7l2.5 2.5M14 9l2 2" />
-    </>
-  ),
-  kreuz: <path d="M18 6 6 18M6 6l12 12" />,
-  zugeklappt: <path d="m9 18 6-6-6-6" />,
-  aufgeklappt: <path d="m6 9 6 6 6-6" />,
-  hochgeklappt: <path d="m18 15-6-6-6 6" />,
-  filter: <path d="M3 6h18M7 12h10M10 18h4" />,
-  haken: <path d="M20 6 9 17l-5-5" />,
-  leisteAuf: (
-    <>
-      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
-      <path d="M9.5 4.5v15M13.5 10l2 2-2 2" />
     </>
   ),
   leiste: (

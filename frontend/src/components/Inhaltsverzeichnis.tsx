@@ -5,7 +5,6 @@
 // stored: the headings are the table of contents.
 import { useEffect, useState } from "react";
 import type { BlockNoteEditor } from "@blocknote/core";
-import Symbol from "./Symbole";
 
 export type Ueberschrift = { id: string; stufe: number; text: string };
 
@@ -81,7 +80,7 @@ export default function Inhaltsverzeichnis({
       <div className="side-panel-header">
         <h3>Contents</h3>
         <button className="icon-btn" onClick={onClose} aria-label="Close">
-          <Symbol name="kreuz" />
+          ✕
         </button>
       </div>
       <div className="side-panel-body">
