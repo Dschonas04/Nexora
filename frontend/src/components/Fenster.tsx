@@ -10,6 +10,7 @@
 // two answers, here about a form of any length. Both use the same marks from
 // the stylesheet, so they do not drift apart.
 import { ReactNode, useEffect, useRef } from "react";
+import Symbol from "./Symbole";
 
 export default function Fenster({
   titel,
@@ -74,7 +75,7 @@ export default function Fenster({
               bottom: cancel and close are the same thing, and two ways to do it
               in one row read like two different matters. */}
           <button className="fenster-zu" onClick={schliessen} aria-label="Close">
-            ×
+            <Symbol name="kreuz" />
           </button>
         </div>
         <div className="fenster-inhalt">{children}</div>

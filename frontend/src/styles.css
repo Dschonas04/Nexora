@@ -7,24 +7,24 @@
    mode. */
 :root,
 :root[data-grundton="grau"] {
-  --bg: #f3f6f9;
+  --bg: #f7f7f7;
   --flaeche: #ffffff;
-  --sidebar-bg: #e4ebf2;
-  --text: #17222e;
-  --muted: #566574;
-  --border: #c9d3dd;
-  --hover: #d9e3ed;
-  --accent: #1b6ec2;
+  --sidebar-bg: #efefef;
+  --text: #0a0a0a;
+  --muted: #5e5e5e;
+  --border: #dcdcdc;
+  --hover: #e4e4e4;
+  --accent: #000000;
   /* Computed by design.tsx and overwritten here. The defaults only apply for
      the moment before the first render. */
   --accent-text: #ffffff;
-  --accent-lesbar: #1a6fbf;
+  --accent-lesbar: #000000;
   /* Tinted surfaces. They used to be hard wired and turned into light boxes
      with light text in dark mode. */
   --fehler-bg: #fdeceb;
   --fehler-rand: #f0c4bf;
   --fehler-text: #b3261e;
-  --hinweis-bg: #e7f0fb;
+  --hinweis-bg: #eeeeee;
   --lesen-bg: #fbf3d9;
   --lesen-text: #7a5c00;
   --erfolg-bg: rgba(46, 160, 67, 0.12);
@@ -36,27 +36,27 @@
 :root[data-grundton="weiss"] {
   --bg: #ffffff;
   --flaeche: #ffffff;
-  --sidebar-bg: #f0f4f8;
-  --text: #17222e;
-  --muted: #566574;
-  --border: #d3dce5;
-  --hover: #e3eaf1;
+  --sidebar-bg: #f6f6f6;
+  --text: #0a0a0a;
+  --muted: #5e5e5e;
+  --border: #e2e2e2;
+  --hover: #ececec;
 }
 
 :root[data-grundton="dunkel"] {
-  --bg: #1b2632;
-  --flaeche: #1f2b38;
-  --sidebar-bg: #172a3d;
-  --text: #e2e9f0;
-  --muted: #9dacbb;
-  --border: #3d4e60;
-  --hover: #2d3b4a;
+  --bg: #141414;
+  --flaeche: #1a1a1a;
+  --sidebar-bg: #0d0d0d;
+  --text: #f2f2f2;
+  --muted: #a8a8a8;
+  --border: #363636;
+  --hover: #2b2b2b;
   /* In the dark the tinted surfaces are dark shadings, not light pastels,
      otherwise an error box glows like a lamp. */
   --fehler-bg: rgba(207, 34, 46, 0.16);
   --fehler-rand: rgba(207, 34, 46, 0.45);
   --fehler-text: #ff9d95;
-  --hinweis-bg: rgba(35, 131, 226, 0.18);
+  --hinweis-bg: rgba(255, 255, 255, 0.1);
   --lesen-bg: rgba(217, 164, 6, 0.16);
   --lesen-text: #e3c04a;
   --erfolg-bg: rgba(46, 160, 67, 0.18);
@@ -93,6 +93,30 @@ a {
      dark ground could otherwise not be deciphered. */
   color: var(--accent-lesbar);
   text-decoration: none;
+}
+
+/* Black on black: without a colour of its own a link in running text needs a line. */
+p a,
+.bn-editor a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+p a:hover,
+.bn-editor a:hover {
+  text-decoration-color: currentColor;
+}
+
+.icon-btn .symbol,
+.klapp-btn .symbol,
+.tree-caret .symbol,
+.fenster-zu .symbol,
+.graph-abschnitt-pfeil .symbol,
+.konto-pfeil .symbol {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: block;
 }
 
 /* Layout */
@@ -248,8 +272,8 @@ a {
   white-space: nowrap;
 }
 .konto-pfeil {
+  display: inline-flex;
   color: var(--muted);
-  font-size: 10px;
 }
 
 .konto-menue {
@@ -399,6 +423,7 @@ a {
 }
 
 .icon-btn {
+  padding: 0;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -471,7 +496,7 @@ a {
 }
 
 .btn-primary:hover {
-  filter: brightness(0.92);
+  background: color-mix(in srgb, var(--accent) 82%, var(--flaeche));
 }
 
 .editor-scroll {
@@ -689,7 +714,7 @@ textarea::placeholder {
   font-family: var(--font);
   color: var(--text);
 }
-.bn-container .bn-editor :is(th, td) {
+.bn-container .bn-editor [data-content-type="table"] :is(th, td) {
   border-color: var(--border);
 }
 
@@ -1439,7 +1464,7 @@ textarea::placeholder {
   cursor: pointer;
 }
 .graph-abschnitt-pfeil {
-  width: 10px;
+  width: 14px;
   color: var(--muted);
 }
 .graph-abschnitt-inhalt {
@@ -1696,7 +1721,7 @@ textarea::placeholder {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   border-radius: var(--radius);
-  background: rgba(35, 131, 226, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .tree-row.dragging {
   opacity: 0.45;
@@ -1722,7 +1747,7 @@ textarea::placeholder {
 }
 .tree-luecke.aktiv {
   background: var(--accent);
-  box-shadow: 0 0 0 1px rgba(35, 131, 226, 0.35);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 /* A space that another space is about to be dropped in front of. A line above
@@ -3846,7 +3871,7 @@ textarea::placeholder {
   border: none;
   padding: 0;
   font: inherit;
-  color: var(--akzent, #2383e2);
+  color: var(--accent-lesbar);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -4017,12 +4042,12 @@ textarea::placeholder {
    than in steep ones -- hence non-scaling-stroke in the markup. */
 .puls-linie {
   fill: none;
-  stroke: var(--accent, #2383e2);
+  stroke: var(--accent);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 .puls-flaeche {
-  fill: var(--accent, #2383e2);
+  fill: var(--accent);
   opacity: 0.12;
   stroke: none;
 }
@@ -4223,6 +4248,10 @@ textarea::placeholder {
    Delete would sit next to Save. */
 .fuss-luecke {
   flex: 1;
+}
+.fenster-zu .symbol {
+  width: 18px;
+  height: 18px;
 }
 .fenster-zu {
   background: none;
@@ -4457,8 +4486,8 @@ textarea::placeholder {
    colour, no fill. Without this rule the browser fills in both circles and the
    cog becomes a black dot. */
 .konto-zahnrad svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   stroke: currentColor;
   stroke-width: 1.3;
   stroke-linecap: round;
@@ -4585,12 +4614,15 @@ textarea::placeholder {
   color: var(--muted);
 }
 .leiste-symbol svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   /* Strokes in the text colour, no fill: otherwise the browser fills both
      circles of the cog and it turns into a black dot. */
   fill: none;
   stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Text for screen readers and search engines only: present in the document,

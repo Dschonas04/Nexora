@@ -399,6 +399,7 @@ export const FRANZOESISCH: Record<string, string> = {
   "Light": "Clair",
   "Pure white": "Blanc pur",
   "Dark": "Sombre",
+  "Black and white": "Noir et blanc",
   "Blue": "Bleu",
   "Green": "Vert",
   "Violet": "Violet",

@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { ShareEntry, User, api } from "../api/client";
 import { useLizenz } from "../lizenz";
+import Symbol from "./Symbole";
 
 interface Props {
   pageId: string;
@@ -153,7 +154,7 @@ export default function ShareDialog({ pageId, isPublic, publicToken, onPublicCha
         <div className="modal-header">
           <h3>Share</h3>
           <button className="icon-btn" onClick={onClose}>
-            ✕
+            <Symbol name="kreuz" />
           </button>
         </div>
 
@@ -261,7 +262,7 @@ export default function ShareDialog({ pageId, isPublic, publicToken, onPublicCha
                 <div className="share-perm">
                   <span className="pill">{s.permission === "edit" ? "Can edit" : "Can view"}</span>
                   <button className="icon-btn" title="Remove" onClick={() => remove(s.userId)}>
-                    ✕
+                    <Symbol name="kreuz" />
                   </button>
                 </div>
               </div>

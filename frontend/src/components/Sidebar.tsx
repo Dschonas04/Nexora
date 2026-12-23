@@ -559,7 +559,7 @@ export default function Sidebar(props: Props) {
           aria-label="Show sidebar"
           onClick={leisteUmschalten}
         >
-          »
+          <Symbol name="leisteAuf" />
         </button>
       </div>
     );
@@ -783,7 +783,7 @@ export default function Sidebar(props: Props) {
         {q !== "" && (
           <div className="such-knoepfe">
             <button className="icon-btn" title="Clear search (Esc)" aria-label="Clear search" onClick={suchtLoeschen}>
-              ✕
+              <Symbol name="kreuz" />
             </button>
             {/* The dot beside it indicates that a filter is active, otherwise
               one could be puzzled by unexpectedly few results. */}
@@ -792,7 +792,7 @@ export default function Sidebar(props: Props) {
               title={filterAktiv ? "Filter (active)" : "Narrow the results"}
               onClick={() => setFilterOffen((v) => !v)}
             >
-              ⚙
+              <Symbol name="filter" />
             </button>
           </div>
         )}
@@ -940,7 +940,7 @@ export default function Sidebar(props: Props) {
                       title={eingeklappt ? "Expand" : "Collapse"}
                       onClick={() => klappen(marke)}
                     >
-                      {eingeklappt ? "▸" : "▾"}
+                      <Symbol name={eingeklappt ? "zugeklappt" : "aufgeklappt"} />
                     </button>
                     <span className="klapp-name" onClick={() => klappen(marke)}>
                       {sp.name}
@@ -988,7 +988,7 @@ export default function Sidebar(props: Props) {
                           title="Rename space"
                           onClick={() => onRenameSpace(sp.id, sp.name)}
                         >
-                          ✎
+                          <Symbol name="stift" />
                         </button>
                       )}
                       {sp.canManage && (
@@ -1006,7 +1006,7 @@ export default function Sidebar(props: Props) {
                           title="Permissions for this space"
                           onClick={() => setRechteFuer({ id: sp.id, name: sp.name })}
                         >
-                          ⚿
+                          <Symbol name="schluessel" />
                         </button>
                       )}
                         {/* Import and export used to live here as extra icons on every
@@ -1014,7 +1014,7 @@ export default function Sidebar(props: Props) {
                           ask for the target space there, see the tool section. */}
                       {sp.canManage && (
                         <button className="icon-btn" title="Delete space" onClick={() => onDeleteSpace(sp.id)}>
-                          ✕
+                          <Symbol name="kreuz" />
                         </button>
                       )}
                     </span>
@@ -1049,7 +1049,7 @@ export default function Sidebar(props: Props) {
                               entry is read as a state; a coloured row is read as
                               a button one is about to press. */}
                           <span className="sichtbarkeit-haken" aria-hidden="true">
-                            {sp.publicAccess === wert ? "✓" : ""}
+                            {sp.publicAccess === wert && <Symbol name="haken" />}
                           </span>
                         </button>
                       ))}
@@ -1215,7 +1215,7 @@ export default function Sidebar(props: Props) {
                   title={zu.has("root") ? "Expand" : "Collapse"}
                   onClick={() => klappen("root")}
                 >
-                  {zu.has("root") ? "▸" : "▾"}
+                  <Symbol name={zu.has("root") ? "zugeklappt" : "aufgeklappt"} />
                 </button>
                 <span className="klapp-name" onClick={() => klappen("root")}>
                   Ohne Ablage
@@ -1449,7 +1449,7 @@ export default function Sidebar(props: Props) {
           />
           <span className="konto-name">{user?.name}</span>
           <span className="konto-pfeil" aria-hidden="true">
-            {kontoMenue ? "\u25be" : "\u25b4"}
+            <Symbol name={kontoMenue ? "aufgeklappt" : "hochgeklappt"} />
           </span>
         </button>
         <button
@@ -1515,89 +1515,81 @@ export default function Sidebar(props: Props) {
 // collapses and can do nothing else. The spaces and the section "Seiten" have
 // their own written out heading: drop targets and management buttons hang there,
 // which would only be in the way here.
-// A small gear for administration. Drawn by hand instead of taken from a
-// library: the sidebar needs exactly this one symbol, and dragging a whole icon
-// set along for it would be out of proportion.
-//
-// Hub and rim as circles, the teeth as eight short strokes pointing outwards. At
-// thirteen pixels a side that reads more clearly than a finely worked outline,
-// which only smears at this size.
-// Small symbols for the rows at the end of the sidebar. Strokes only, in the
-// text colour (see .leiste-symbol).
+// Small symbols for the rows at the end of the sidebar, from Lucide (ISC licence,
+// lucide.dev). Strokes only, in the text
+// colour (see .leiste-symbol).
 function Etikett() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M2 2.5h5.5L14 9l-5 5-6.5-6.5z" />
-      <circle cx="5.2" cy="5.2" r="1" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+      <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
     </svg>
   );
 }
 
 function Postfach() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M2 9.5 3.8 3.5h8.4L14 9.5v3H2z" />
-      <path d="M2 9.5h3.5l1 1.5h3l1-1.5H14" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
     </svg>
   );
 }
 function Karteikarten() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <rect x="2" y="5" width="10" height="8" rx="1" />
-      <path d="M4.5 5V3.5a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1V10a1 1 0 0 1-1 1h-1" />
-      <path d="M4.5 8.5h5M4.5 10.5h3" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+      <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
     </svg>
   );
 }
 function Sprechblase() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M2.5 3.5h11v7.5H8L5 13.5V11H2.5z" />
-      <path d="M6.6 6a1.4 1.4 0 1 1 1.9 1.3c-.4.2-.5.4-.5.8M8 9.4v.1" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />
+      <path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5" />
+      <path d="M12 17h.01" />
     </svg>
   );
 }
 function Pflaster() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M6.5 9.5 9.5 6.5M7.5 4.5l1.3-1.3a2.7 2.7 0 0 1 3.9 3.9l-1.3 1.3M8.5 11.5l-1.3 1.3a2.7 2.7 0 0 1-3.9-3.9l1.3-1.3" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" />
     </svg>
   );
 }
 function Netz() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <circle cx="4" cy="4.5" r="1.8" />
-      <circle cx="12" cy="6" r="1.8" />
-      <circle cx="6.5" cy="12" r="1.8" />
-      <path d="M5.7 5 10.3 5.6M11.2 7.6 7.6 10.6M4.6 6.2 5.9 10.3" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="m10.586 5.414-5.172 5.172" />
+      <path d="m18.586 13.414-5.172 5.172" />
+      <path d="M6 12h12" />
+      <circle cx="12" cy="20" r="2" />
+      <circle cx="12" cy="4" r="2" />
+      <circle cx="20" cy="12" r="2" />
+      <circle cx="4" cy="12" r="2" />
     </svg>
   );
 }
 function Eimer() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.8 9h6.4l.8-9" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+      <path d="M3 6h18" />
+      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
     </svg>
   );
 }
 
 function Zahnrad() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <circle cx="8" cy="8" r="2.2" />
-      <circle cx="8" cy="8" r="4.3" />
-      <g>
-        <line x1="12.30" y1="8.00" x2="14.20" y2="8.00" />
-        <line x1="11.04" y1="11.04" x2="12.38" y2="12.38" />
-        <line x1="8.00" y1="12.30" x2="8.00" y2="14.20" />
-        <line x1="4.96" y1="11.04" x2="3.62" y2="12.38" />
-        <line x1="3.70" y1="8.00" x2="1.80" y2="8.00" />
-        <line x1="4.96" y1="4.96" x2="3.62" y2="3.62" />
-        <line x1="8.00" y1="3.70" x2="8.00" y2="1.80" />
-        <line x1="11.04" y1="4.96" x2="12.38" y2="3.62" />
-      </g>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }
@@ -1644,7 +1636,7 @@ function Klapptitel({
         title={eingeklappt ? "Expand" : "Collapse"}
         onClick={() => klappen(marke)}
       >
-        {eingeklappt ? "▸" : "▾"}
+        <Symbol name={eingeklappt ? "zugeklappt" : "aufgeklappt"} />
       </button>
       {symbol &&
         (symbolAktion ? (

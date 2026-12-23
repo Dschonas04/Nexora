@@ -900,7 +900,7 @@ export default function PageView({
                       aria-label="Remove tag"
                       onClick={() => detachTag(x.id)}
                     >
-                      ✕
+                      <Symbol name="kreuz" />
                     </button>
                   )}
                 </span>
@@ -1020,7 +1020,7 @@ export default function PageView({
                           title="Remove link"
                           onClick={() => removeLink(l.id)}
                         >
-                          ✕
+                          <Symbol name="kreuz" />
                         </span>
                       )}
                     </span>
@@ -1049,7 +1049,7 @@ export default function PageView({
                             title="Remove the link from the text"
                             onClick={() => removeTextLink(t)}
                           >
-                            ✕
+                            <Symbol name="kreuz" />
                           </span>
                         )}
                       </span>

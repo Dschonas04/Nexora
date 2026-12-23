@@ -13,6 +13,17 @@ same tags: `ghcr.io/dschonas04/nexora-{backend,frontend}` and, since 2.0.1,
 
 ## [Unreleased]
 
+## [3.11.0]: 2026-12-23
+
+### Changed
+
+- Black and white instead of blue: neutral tones throughout, black buttons, in
+  dark mode white ones. The new default accent "Black and white" follows the base
+  tone; accounts that still carried the old blue default move over by themselves.
+  Every other accent stays available under My account.
+- Drawn line icons in place of typed characters for close, expand, filter,
+  rename and permissions.
+
 ### Fixed
 
 - Diagrams with a line break in a label (`<br/>`) showed a broken picture instead of the drawing.

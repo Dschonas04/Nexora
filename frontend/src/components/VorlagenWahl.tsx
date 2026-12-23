@@ -12,6 +12,7 @@ import { useSprache } from "../sprache";
 import { eingebauteVorlagen } from "../vorlagen";
 import { useAuth } from "../auth";
 import { useRueckfrage } from "./Rueckfrage";
+import Symbol from "./Symbole";
 
 // Labels for the built-in ones; their titles carry a date or a colon and are
 // meant for the page, not for a button.
@@ -112,7 +113,7 @@ function VorlagenVerwalten({
         <div className="modal-header">
           <h3>Templates</h3>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
-            ✕
+            <Symbol name="kreuz" />
           </button>
         </div>
         <div className="modal-section">

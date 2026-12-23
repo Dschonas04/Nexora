@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Fenster from "./Fenster";
 import { diagrammZeichnen } from "./Diagramm";
 import { Diagrammart, Diagrammdaten, diagrammLesen, diagrammSchreiben } from "./DiagrammDaten";
+import Symbol from "./Symbole";
 
 const ARTEN: { art: Diagrammart; name: string }[] = [
   { art: "kreis", name: "Kreis" },
@@ -189,7 +190,7 @@ export default function DiagrammFenster({
                           title="Zeile entfernen"
                           onClick={() => aendern({ ...daten, zeilen: daten.zeilen.filter((_, j) => j !== i) })}
                         >
-                          ×
+                          <Symbol name="kreuz" />
                         </button>
                       </td>
                     </tr>

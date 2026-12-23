@@ -21,7 +21,7 @@ import (
 // the login page.
 const (
 	grundtonVorgabe = "grau"
-	akzentVorgabe   = "#1b6ec2"
+	akzentVorgabe   = "#000000"
 )
 
 type aussehenAntwort struct {

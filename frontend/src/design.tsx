@@ -22,7 +22,7 @@ export interface Design {
 }
 
 const Ctx = createContext<{ design: Design; neuLaden: () => void }>({
-  design: { baseColor: "grau", accent: "#1b6ec2", pageWidth: "voll" },
+  design: { baseColor: "grau", accent: "#000000", pageWidth: "voll" },
   neuLaden: () => {},
 });
 
@@ -31,8 +31,8 @@ const Ctx = createContext<{ design: Design; neuLaden: () => void }>({
 // read them from the stylesheet at runtime, and that costs more than it brings.
 export const GRUND: Record<string, string> = {
   weiss: "#ffffff",
-  grau: "#f3f6f9",
-  dunkel: "#1b2632",
+  grau: "#f7f7f7",
+  dunkel: "#141414",
 };
 
 // The choice offered to an account. It used to sit in EinstellungenView,
@@ -50,13 +50,22 @@ export const GRUNDTOENE: { value: string; title: string }[] = [
 // is the price for a tile being able to show the tone without reading the
 // stylesheet at runtime. If a tone changes there, it has to change here too.
 export const TON_MARKEN: Record<string, string[]> = {
-  grau: ["#f3f6f9", "#ffffff", "#c9d3dd", "#17222e"],
-  weiss: ["#ffffff", "#ffffff", "#d3dce5", "#17222e"],
-  dunkel: ["#1b2632", "#1f2b38", "#3d4e60", "#e2e9f0"],
+  grau: ["#f7f7f7", "#ffffff", "#dcdcdc", "#0a0a0a"],
+  weiss: ["#ffffff", "#ffffff", "#e2e2e2", "#0a0a0a"],
+  dunkel: ["#141414", "#1a1a1a", "#363636", "#f2f2f2"],
 };
 
+// The default accent. It is no fixed colour: black on the light tones, white on
+// the dark one.
+export const SCHWARZWEISS = "#000000";
+
+// Blue used to be the default and is stored that way on many accounts. Nobody
+// chose it there, so it counts as "nothing chosen".
+const FRUEHERE_VORGABEN = ["#1b6ec2", "#2383e2"];
+
 export const AKZENTE = [
-  { wert: "#1b6ec2", titel: "Blue" },
+  { wert: SCHWARZWEISS, titel: "Black and white" },
+  { wert: "#0969da", titel: "Blue" },
   { wert: "#2ea043", titel: "Green" },
   { wert: "#8250df", titel: "Violet" },
   { wert: "#bf5b04", titel: "Amber" },
@@ -72,6 +81,7 @@ export const AKZENTE = [
  */
 export function verschobenAuf(farbe: string, grund: string): string {
   if (!/^#[0-9a-f]{6}$/.test(farbe)) return "";
+  if (farbe === SCHWARZWEISS) return "";
   const alsText = lesbarAuf(farbe, grund);
   return alsText.toLowerCase() === farbe.toLowerCase() ? "" : alsText;
 }
@@ -105,13 +115,14 @@ export function anwenden(d: Pick<Design, "baseColor" | "accent">) {
   wurzel.setAttribute("data-grundton", d.baseColor);
 
   const grund = GRUND[d.baseColor] ?? GRUND.grau;
-  wurzel.style.setProperty("--accent", d.accent);
-  wurzel.style.setProperty("--accent-text", schriftAuf(d.accent));
-  wurzel.style.setProperty("--accent-lesbar", lesbarAuf(d.accent, grund));
+  const akzent = d.accent === SCHWARZWEISS && d.baseColor === "dunkel" ? "#ffffff" : d.accent;
+  wurzel.style.setProperty("--accent", akzent);
+  wurzel.style.setProperty("--accent-text", schriftAuf(akzent));
+  wurzel.style.setProperty("--accent-lesbar", lesbarAuf(akzent, grund));
 }
 
 export function DesignProvider({ children }: { children: ReactNode }) {
-  const [design, setDesign] = useState<Design>({ baseColor: "grau", accent: "#1b6ec2", pageWidth: "voll" });
+  const [design, setDesign] = useState<Design>({ baseColor: "grau", accent: "#000000", pageWidth: "voll" });
   // Whose look is being asked for. /api/design needs a session, so before the
   // sign-in the call answers 401 -- and it has to be repeated afterwards.
   //
@@ -125,6 +136,7 @@ export function DesignProvider({ children }: { children: ReactNode }) {
     api
       .design()
       .then((d) => {
+        if (FRUEHERE_VORGABEN.includes(d.accent.toLowerCase())) d = { ...d, accent: SCHWARZWEISS };
         setDesign(d);
         anwenden(d);
         // The language lives on the account: on every device it follows the

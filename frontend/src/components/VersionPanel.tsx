@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Page, PageVersion, api } from "../api/client";
 import { useRueckfrage } from "./Rueckfrage";
 import { Zeile, vergleiche, zaehle } from "../vergleich";
+import Symbol from "./Symbole";
 
 interface Props {
   pageId: string;
@@ -52,7 +53,7 @@ export default function VersionPanel({ pageId, canEdit, aktuell, onRestored, onC
       <div className="side-panel-header">
         <h3>Version history</h3>
         <button className="icon-btn" onClick={onClose}>
-          ✕
+          <Symbol name="kreuz" />
         </button>
       </div>
       <div className="side-panel-body">
@@ -151,7 +152,7 @@ function VersionVergleich({
         <div className="modal-header">
           <h3>Compare versions</h3>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
-            ✕
+            <Symbol name="kreuz" />
           </button>
         </div>
         <div className="modal-section vergleich-kopf">

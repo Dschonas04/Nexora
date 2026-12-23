@@ -406,6 +406,7 @@ export const PAARE: [string, string][] = [
   ["Hell", "Light"],
   ["Reines Weiß", "Pure white"],
   ["Dunkel", "Dark"],
+  ["Schwarzweiß", "Black and white"],
   ["Blau", "Blue"],
   ["Grün", "Green"],
   ["Violett", "Violet"],

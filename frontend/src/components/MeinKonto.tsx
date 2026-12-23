@@ -20,6 +20,7 @@ import { useAuth } from "../auth";
 import Symbol, { type SymbolName } from "./Symbole";
 import {
   AKZENTE,
+  SCHWARZWEISS,
   GRUND,
   GRUNDTOENE,
   TON_MARKEN,
@@ -318,7 +319,7 @@ function Aussehen() {
                 <span className="tonkachel-zeilen">
                   <i style={{ background: marken[3], width: "70%" }} />
                   <i style={{ background: marken[3], width: "50%", opacity: 0.5 }} />
-                  <i style={{ background: akzent, width: "35%" }} />
+                  <i style={{ background: akzent === SCHWARZWEISS ? marken[3] : akzent, width: "35%" }} />
                 </span>
               </span>
               <span className="tonkachel-name">
