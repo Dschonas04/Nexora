@@ -11,7 +11,7 @@
     "bauen": "node build.mjs"
   },
   "devDependencies": {
-    "@electron/get": "^5.1.0",
-    "electron": "^44.9.3"
+    "@electron/get": "^5.1.1",
+    "electron": "^44.13.3"
   }
 }

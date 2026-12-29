@@ -9,7 +9,7 @@ COPY go.mod ./
 COPY . .
 RUN go mod tidy && CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -trimpath -o /nexora ./
 
-FROM alpine:3.24
+FROM alpine:3.25
 # Two tools the service invokes as separate processes.
 #
 # poppler-utils supplies pdftotext for the full text out of PDF attachments.
